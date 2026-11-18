@@ -41,6 +41,14 @@ export const GASS_ROLES = [
     requiresScope: "bidang",
   },
   {
+    value: "AKUN_SEKSI",
+    label: "Admin Seksi (dari Bidang Dinas Kesehatan)",
+    shortLabel: "Admin Seksi",
+    desc: "Pengelola dan verifikator teknis sub kegiatan dan indikator kesehatan pada seksi di bawah bidang terkait.",
+    badgeClass: "bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border-cyan-500/20",
+    requiresScope: "seksi",
+  },
+  {
     value: "OPERATOR_PUSKESMAS",
     label: "Operator Fasilitas Kesehatan (Puskesmas)",
     shortLabel: "Operator Puskesmas",
@@ -68,6 +76,7 @@ export interface TargetPegawai {
   username?: string;
   faskesId?: string | null;
   bidangId?: string | null;
+  seksiId?: string | null;
   email?: string | null;
 }
 
@@ -86,10 +95,11 @@ export function SetRoleDialog({
   const [selectedRole, setSelectedRole] = useState<string>("OPERATOR_PUSKESMAS");
   const [faskesId, setFaskesId] = useState<string>("");
   const [bidangId, setBidangId] = useState<string>("");
+  const [seksiId, setSeksiId] = useState<string>("");
   const [email, setEmail] = useState<string>("");
   const [showConfirmReset, setShowConfirmReset] = useState(false);
 
-  // Ambil data referensi faskes dan bidang
+  // Ambil data referensi faskes, bidang, dan seksi
   const optionsQuery = useQuery({
     queryKey: ["options"],
     queryFn: () => api("/options"),
@@ -109,6 +119,7 @@ export function SetRoleDialog({
 
     setFaskesId(target?.faskesId || "");
     setBidangId(target?.bidangId || "");
+    setSeksiId(target?.seksiId || "");
     setEmail(target?.email || "");
 
     // Coba auto-match faskes dari nama unit kerja jika belum terpilih
@@ -134,7 +145,8 @@ export function SetRoleDialog({
           nip: target.nip,
           role: selectedRole,
           faskesId: selectedRole === "OPERATOR_PUSKESMAS" ? faskesId || null : null,
-          bidangId: selectedRole === "AKUN_BIDANG" ? bidangId || null : null,
+          bidangId: ["AKUN_BIDANG", "AKUN_SEKSI"].includes(selectedRole) ? bidangId || null : null,
+          seksiId: selectedRole === "AKUN_SEKSI" ? seksiId || null : null,
           email: email.trim() || null,
         },
         "POST",
@@ -376,6 +388,73 @@ export function SetRoleDialog({
                   Pengguna bertanggung jawab atas target dan capaian indikator
                   pada bidang ini.
                 </p>
+              </div>
+            )}
+
+            {/* Scope Penugasan jika Akun Seksi */}
+            {selectedRole === "AKUN_SEKSI" && (
+              <div className="rounded-lg border bg-muted/20 p-3 space-y-3">
+                <div className="space-y-1.5">
+                  <Label
+                    htmlFor="seksi-bidang-select"
+                    className="text-xs font-semibold flex items-center gap-1"
+                  >
+                    <span>Bidang Dinas Kesehatan</span>
+                    <span className="text-destructive">*</span>
+                  </Label>
+                  <select
+                    id="seksi-bidang-select"
+                    value={bidangId}
+                    onChange={(e) => {
+                      setBidangId(e.target.value);
+                      setSeksiId(""); // Reset seksi ketika bidang berganti
+                    }}
+                    className="filter-select w-full h-9 text-xs"
+                    required
+                  >
+                    <option value="">-- Pilih Bidang Terlebih Dahulu --</option>
+                    {optionsQuery.data?.bidang?.map((b: any) => (
+                      <option key={b.id} value={b.id}>
+                        {b.namaBidang}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label
+                    htmlFor="seksi-select"
+                    className="text-xs font-semibold flex items-center gap-1"
+                  >
+                    <span>Penugasan Seksi / Sub Bagian</span>
+                    <span className="text-destructive">*</span>
+                  </Label>
+                  <select
+                    id="seksi-select"
+                    value={seksiId}
+                    onChange={(e) => setSeksiId(e.target.value)}
+                    className="filter-select w-full h-9 text-xs"
+                    required
+                    disabled={!bidangId}
+                  >
+                    <option value="">
+                      {!bidangId
+                        ? "-- Pilih bidang di atas dahulu --"
+                        : "-- Pilih Seksi / Sub Bagian Teknis --"}
+                    </option>
+                    {optionsQuery.data?.seksi
+                      ?.filter((s: any) => !bidangId || s.bidangId === bidangId)
+                      ?.map((s: any) => (
+                        <option key={s.id} value={s.id}>
+                          {s.kodeSeksi ? `${s.kodeSeksi} · ` : ""}{s.namaSeksi}
+                        </option>
+                      ))}
+                  </select>
+                  <p className="text-[11px] text-muted-foreground">
+                    Pengguna bertugas sebagai operator & verifikator teknis sub kegiatan
+                    serta indikator di bawah seksi ini.
+                  </p>
+                </div>
               </div>
             )}
 

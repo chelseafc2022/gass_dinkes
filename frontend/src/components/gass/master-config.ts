@@ -42,12 +42,6 @@ export const masterConfig: Record<
         required: true,
       },
       {
-        key: "bidangId",
-        label: "Bidang pengelola",
-        type: "select",
-        source: "bidang",
-      },
-      {
         key: "isAksesFaskes",
         label: "Izinkan input keuangan oleh faskes",
         type: "boolean",
@@ -57,7 +51,7 @@ export const masterConfig: Record<
   },
   kegiatan: {
     title: "Kegiatan",
-    description: "Rincian kegiatan pada setiap program kesehatan.",
+    description: "Rincian kegiatan pada setiap program kesehatan beserta bidang pengampu.",
     name: "namaKegiatan",
     fields: [
       {
@@ -65,6 +59,13 @@ export const masterConfig: Record<
         label: "Program",
         type: "select",
         source: "program",
+        required: true,
+      },
+      {
+        key: "bidangIds",
+        label: "Bidang pengampu / penanggung jawab",
+        type: "multi",
+        source: "bidang",
         required: true,
       },
       { key: "kodeKegiatan", label: "Kode kegiatan", required: true },
@@ -78,7 +79,7 @@ export const masterConfig: Record<
   },
   sub_kegiatan: {
     title: "Sub kegiatan",
-    description: "Unit operasional untuk indikator dan realisasi anggaran.",
+    description: "Unit operasional pelaksana kegiatan di bawah seksi teknis.",
     name: "namaSubKegiatan",
     fields: [
       {
@@ -95,12 +96,19 @@ export const masterConfig: Record<
         type: "textarea",
         required: true,
       },
+      {
+        key: "seksiIds",
+        label: "Seksi pelaksana (pilih satu atau lebih)",
+        type: "multi",
+        source: "seksi",
+        required: true,
+      },
     ],
   },
   indikator: {
     title: "Indikator",
     description:
-      "Tolok ukur kinerja dan penanggung jawab bidang. Penilaian mengikuti master threshold triwulan.",
+      "Tolok ukur kinerja dan seksi teknis penanggung jawab. Penilaian mengikuti master threshold triwulan.",
     name: "namaIndikator",
     fields: [
       {
@@ -132,10 +140,10 @@ export const masterConfig: Record<
         required: true,
       },
       {
-        key: "bidangIds",
-        label: "Bidang penanggung jawab (pilih satu atau lebih)",
+        key: "seksiIds",
+        label: "Seksi penanggung jawab (pilih dari seksi sub kegiatan)",
         type: "multi",
-        source: "bidang",
+        source: "seksi",
         required: true,
       },
     ],
@@ -151,7 +159,7 @@ export const masterConfig: Record<
   },
   faskes: {
     title: "Fasilitas kesehatan",
-    description: "Kelola puskesmas dan unit layanan pelapor kinerja.",
+    description: "Kelola puskesmas, dinas induk, dan unit layanan pelapor kinerja.",
     name: "namaFaskes",
     fields: [
       { key: "namaFaskes", label: "Nama fasilitas kesehatan", required: true },
@@ -159,7 +167,13 @@ export const masterConfig: Record<
         key: "jenisFaskes",
         label: "Jenis fasilitas",
         type: "select",
-        options: ["PUSKESMAS", "KLINIK", "RUMAH_SAKIT", "LABORATORIUM"],
+        options: [
+          "PUSKESMAS",
+          "KLINIK",
+          "RUMAH_SAKIT",
+          "LABORATORIUM",
+          "DINAS_KESEHATAN",
+        ],
         default: "PUSKESMAS",
         required: true,
       },
@@ -183,6 +197,23 @@ export const masterConfig: Record<
       { key: "kepalaBidang", label: "Kepala bidang" },
     ],
   },
+  seksi: {
+    title: "Seksi / sub bagian",
+    description: "Seksi teknis pelaksana sub kegiatan dan penanggung jawab indikator di bawah bidang.",
+    name: "namaSeksi",
+    fields: [
+      {
+        key: "bidangId",
+        label: "Bidang pengampu",
+        type: "select",
+        source: "bidang",
+        required: true,
+      },
+      { key: "kodeSeksi", label: "Kode seksi" },
+      { key: "namaSeksi", label: "Nama seksi / sub bagian", required: true },
+      { key: "kepalaSeksi", label: "Kepala seksi / penanggung jawab" },
+    ],
+  },
 };
 export const optionLabel = (r: any) =>
   r.namaProgram
@@ -191,8 +222,10 @@ export const optionLabel = (r: any) =>
       ? `${r.kodeKegiatan} · ${r.namaKegiatan}`
       : r.namaSubKegiatan
         ? `${r.kodeSubKegiatan} · ${r.namaSubKegiatan}`
-        : r.namaBidang ||
-          r.namaSatuan ||
-          r.namaKecamatan ||
-          r.namaFaskes ||
-          r.name;
+        : r.namaSeksi
+          ? `${r.kodeSeksi ? `${r.kodeSeksi} · ` : ""}${r.namaSeksi}`
+          : r.namaBidang ||
+            r.namaSatuan ||
+            r.namaKecamatan ||
+            r.namaFaskes ||
+            r.name;

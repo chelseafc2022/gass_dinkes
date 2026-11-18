@@ -15,6 +15,7 @@ import {
   ShieldCheck,
   History,
   Gauge,
+  Network,
 } from "lucide-react";
 export const navigation = [
   {
@@ -88,6 +89,13 @@ export const navigation = [
     group: "DATA MASTER",
   },
   {
+    key: "master_seksi",
+    title: "Seksi / sub bagian",
+    href: "/master/seksi",
+    icon: Network,
+    group: "DATA MASTER",
+  },
+  {
     key: "master_kecamatan",
     title: "Kecamatan",
     href: "/master/kecamatan",
@@ -133,6 +141,7 @@ export const navigation = [
 export const roleNames: Record<string, string> = {
   ADMIN_DINKES: "Admin Dinkes",
   AKUN_BIDANG: "Akun Bidang",
+  AKUN_SEKSI: "Admin Seksi",
   OPERATOR_PUSKESMAS: "Operator Puskesmas",
   KEPALA_DINAS: "Kepala Dinas",
 };

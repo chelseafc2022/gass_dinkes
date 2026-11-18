@@ -10,7 +10,6 @@ const links = [
   { href: "#profil", label: "Profil inovasi" },
   { href: "#kolaborasi", label: "Kolaborasi" },
   { href: "#alur", label: "Alur sistem" },
-  { href: "#dokumen", label: "Dokumen" },
 ];
 
 export function LandingHeader() {

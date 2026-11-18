@@ -466,9 +466,11 @@ export function UsersManagement() {
                       usersList.map((user: any, idx: number) => {
                         const rowNumber = (pageUsers - 1) * 10 + idx + 1;
                         const penugasan =
-                          user.faskes?.namaFaskes ||
-                          user.bidang?.namaBidang ||
-                          "Dinas Kesehatan (Induk)";
+                          user.role === "AKUN_SEKSI" && user.seksi?.namaSeksi
+                            ? `${user.seksi.namaSeksi} · ${user.bidang?.kodeBidang || user.bidang?.namaBidang || "Dinkes"}`
+                            : user.faskes?.namaFaskes ||
+                              user.bidang?.namaBidang ||
+                              "Dinas Kesehatan (Induk)";
 
                         return (
                           <TableRow
@@ -547,6 +549,7 @@ export function UsersManagement() {
                                         : "NONAKTIF",
                                       faskesId: user.faskesId,
                                       bidangId: user.bidangId,
+                                      seksiId: user.seksiId,
                                       email: user.email,
                                     })
                                   }
@@ -803,10 +806,11 @@ export function UsersManagement() {
                               {hasAccess ? (
                                 <div className="space-y-1">
                                   {getRoleBadge(pegawai.gassRole)}
-                                  {(pegawai.faskes || pegawai.bidang) && (
+                                  {(pegawai.faskes || pegawai.bidang || pegawai.seksi) && (
                                     <div className="text-[10px] text-muted-foreground">
-                                      {pegawai.faskes?.namaFaskes ||
-                                        pegawai.bidang?.namaBidang}
+                                      {pegawai.seksi?.namaSeksi
+                                        ? `${pegawai.seksi.namaSeksi} · ${pegawai.bidang?.namaBidang || "Dinkes"}`
+                                        : pegawai.faskes?.namaFaskes || pegawai.bidang?.namaBidang}
                                     </div>
                                   )}
                                 </div>
@@ -842,6 +846,7 @@ export function UsersManagement() {
                                     username: pegawai.username,
                                     faskesId: pegawai.faskesId,
                                     bidangId: pegawai.bidangId,
+                                    seksiId: pegawai.seksiId,
                                     email: pegawai.email,
                                   })
                                 }

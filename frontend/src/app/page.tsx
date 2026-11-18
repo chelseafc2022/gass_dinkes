@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import {
-  ArrowDown, ArrowDownToLine, ArrowRight, ArrowUpRight, BarChart3,
-  Check, ClipboardCheck, Database, FileText, HeartHandshake,
+  ArrowDown, ArrowRight, ArrowUpRight, BarChart3,
+  Check, ClipboardCheck, Database, HeartHandshake,
   HeartPulse, MapPin, ShieldCheck, UsersRound,
 } from "lucide-react";
 import { LandingHeader } from "@/components/gass/landing-header";
@@ -111,7 +111,7 @@ export default function Home() {
                 <li><Check size={17} aria-hidden="true" />Perhatian pada kelompok rentan dan sulit akses</li>
                 <li><Check size={17} aria-hidden="true" />Tindak lanjut terukur dan evaluasi berkelanjutan</li>
               </ul>
-              <a href="#dokumen" className={styles.textButton}>Pelajari profil lengkap <ArrowRight size={17} aria-hidden="true" /></a>
+              <a href="#alur" className={styles.textButton}>Lihat alur sistem <ArrowRight size={17} aria-hidden="true" /></a>
             </div>
           </div>
           <div className={styles.principles}>
@@ -154,15 +154,7 @@ export default function Home() {
           </ol>
           <div className={styles.workflowFootnote}><ShieldCheck size={18} aria-hidden="true" /><p>Akses dan kewenangan disesuaikan dengan peran pengguna serta fasilitas kesehatan.</p></div>
         </section>
-        <section id="dokumen" className={styles.resources} aria-label="Dokumen inovasi">
-          <div className={`${styles.container} ${styles.resourceGrid}`}>
-            <SectionHeading label="KENALI LEBIH JAUH" title="Landasan gerak, panduan aksi.">Pelajari konsep, tujuan, dan pedoman implementasi GASS melalui dokumen inovasi.</SectionHeading>
-            <div className={styles.documentList}>
-              <a href="/documents/profil-inovasi-gass.pdf" download className={styles.documentLink}><span className={styles.documentIcon}><FileText size={24} aria-hidden="true" /></span><span><strong>Profil Inovasi GASS</strong><small>Profil dan pedoman implementasi · PDF</small></span><ArrowDownToLine size={19} aria-hidden="true" /></a>
-              <a href="/documents/gerak-aksi-sehat-setara.docx" download className={styles.documentLink}><span className={styles.documentIcon}><FileText size={24} aria-hidden="true" /></span><span><strong>Gerak Aksi Sehat Setara</strong><small>Konsep inovasi dan pedoman kerja · DOCX</small></span><ArrowDownToLine size={19} aria-hidden="true" /></a>
-            </div>
-          </div>
-        </section>
+
         <section className={`${styles.container} ${styles.ctaSection}`} aria-label="Masuk ke sistem GASS">
           <div className={styles.cta}>
             <div className={styles.ctaDecoration} aria-hidden="true" />
