@@ -286,6 +286,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
             width={1312}
             height={1199}
             className="size-8 object-contain sm:hidden"
+            priority
           />
           <span className="h-4 border-l mx-1 hidden sm:block" />
           <span className="text-xs text-muted-foreground hidden sm:inline">

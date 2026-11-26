@@ -61,7 +61,7 @@ export function UsersManagement() {
   const debouncedSearch = useDebounced(search, 350);
   const [roleFilter, setRoleFilter] = useState("ALL");
   const [statusFilter, setStatusFilter] = useState("ALL");
-  const selectedInstansi = DINKES_INSTANSI_ID; // Terkunci khusus DINAS KESEHATAN
+  const [selectedInstansi, setSelectedInstansi] = useState<string>(DINKES_INSTANSI_ID); // Default: DINAS KESEHATAN
   const [selectedUnitKerja, setSelectedUnitKerja] = useState("all");
 
   // Pagination states
@@ -174,24 +174,13 @@ export function UsersManagement() {
     total: 0,
   };
 
-  // Options untuk SearchableCombobox (Hanya Dinas Kesehatan, instansi lain tidak dimunculkan)
-  const dinkesLabel = useMemo(() => {
-    const dinkes = instansiList.find(
-      (ins: any) =>
-        String(ins.id) === DINKES_INSTANSI_ID ||
-        ins.instansi?.toUpperCase().includes("KESEHATAN"),
-    );
-    return dinkes?.instansi || "DINAS KESEHATAN";
-  }, [instansiList]);
-
+  // Options untuk SearchableCombobox Instansi / Unit Kerja
   const instansiOptions = useMemo(() => {
-    return [
-      {
-        id: DINKES_INSTANSI_ID,
-        label: dinkesLabel,
-      },
-    ];
-  }, [dinkesLabel]);
+    return instansiList.map((ins: any) => ({
+      id: String(ins.id),
+      label: ins.instansi,
+    }));
+  }, [instansiList]);
 
   const unitKerjaOptions = useMemo(() => {
     return unitKerjaList.map((uk: any) => ({
@@ -641,12 +630,13 @@ export function UsersManagement() {
                   </p>
                 </div>
 
-                {(search || selectedUnitKerja !== "all") && (
+                {(search || selectedUnitKerja !== "all" || selectedInstansi !== DINKES_INSTANSI_ID) && (
                   <Button
                     type="button"
                     variant="ghost"
                     size="sm"
                     onClick={() => {
+                      setSelectedInstansi(DINKES_INSTANSI_ID);
                       setSelectedUnitKerja("all");
                       setSearch("");
                       setPageDirectory(1);
@@ -676,19 +666,23 @@ export function UsersManagement() {
                   />
                 </div>
 
-                {/* Filter Instansi: DINAS KESEHATAN */}
+                {/* Combobox Instansi / Unit Kerja (Default: DINAS KESEHATAN) */}
                 <div>
-                  <div
-                    className="h-9 w-full flex items-center rounded-md border border-input bg-muted/40 px-2.5 text-xs text-foreground select-none transition-colors"
-                    title="Instansi DINAS KESEHATAN"
-                  >
-                    <div className="flex items-center gap-1.5 truncate">
+                  <SearchableCombobox
+                    value={selectedInstansi}
+                    onValueChange={(val) => {
+                      setSelectedInstansi(val || DINKES_INSTANSI_ID);
+                      setSelectedUnitKerja("all");
+                      setPageDirectory(1);
+                    }}
+                    items={instansiOptions}
+                    placeholder="Pilih Unit Kerja / Instansi"
+                    searchPlaceholder="Cari Unit Kerja / Instansi..."
+                    emptyText="Unit kerja tidak ditemukan."
+                    icon={
                       <Building2 className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-                      <span className="font-medium truncate text-foreground">
-                        {dinkesLabel}
-                      </span>
-                    </div>
-                  </div>
+                    }
+                  />
                 </div>
 
                 {/* Combobox Sub Unit Kerja / Puskesmas */}
