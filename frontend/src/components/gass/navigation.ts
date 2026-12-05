@@ -16,6 +16,7 @@ import {
   History,
   Gauge,
   Network,
+  BookOpen,
 } from "lucide-react";
 export const navigation = [
   {
@@ -135,6 +136,13 @@ export const navigation = [
     title: "Riwayat aktivitas",
     href: "/pengaturan/audit",
     icon: History,
+    group: "ADMINISTRASI",
+  },
+  {
+    key: "manual_book",
+    title: "Manual book",
+    href: "/pengaturan/manual-book",
+    icon: BookOpen,
     group: "ADMINISTRASI",
   },
 ];

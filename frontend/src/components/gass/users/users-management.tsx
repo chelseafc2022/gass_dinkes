@@ -48,7 +48,43 @@ import {
   CheckCircle2,
   XCircle,
   Lock,
+  Loader2,
 } from "lucide-react";
+
+function TableSkeletonRows({ rows = 5 }: { rows?: number }) {
+  return (
+    <>
+      {Array.from({ length: rows }).map((_, i) => (
+        <TableRow key={i} className="hover:bg-transparent">
+          <TableCell className="text-center">
+            <div className="mx-auto h-4 w-5 animate-pulse rounded bg-muted" />
+          </TableCell>
+          <TableCell>
+            <div className="h-4 w-32 animate-pulse rounded bg-muted" />
+          </TableCell>
+          <TableCell>
+            <div className="space-y-1.5">
+              <div className="h-4 w-40 animate-pulse rounded bg-muted" />
+              <div className="h-3 w-28 animate-pulse rounded bg-muted/70" />
+            </div>
+          </TableCell>
+          <TableCell>
+            <div className="h-5 w-24 animate-pulse rounded-full bg-muted" />
+          </TableCell>
+          <TableCell>
+            <div className="h-4 w-36 animate-pulse rounded bg-muted" />
+          </TableCell>
+          <TableCell className="text-center">
+            <div className="mx-auto h-5 w-14 animate-pulse rounded-full bg-muted" />
+          </TableCell>
+          <TableCell className="text-right pr-4">
+            <div className="ml-auto h-7 w-20 animate-pulse rounded bg-muted" />
+          </TableCell>
+        </TableRow>
+      ))}
+    </>
+  );
+}
 
 const DINKES_INSTANSI_ID = "tuwRgWDzmfad28n8Z";
 
@@ -74,7 +110,7 @@ export function UsersManagement() {
   const [targetPegawai, setTargetPegawai] = useState<TargetPegawai | null>(null);
 
   // 1. Fetch Ringkasan Statistik
-  const { data: statsData, isLoading: isLoadingStats } = useQuery({
+  const { data: statsData, isLoading: isLoadingStats, refetch: refetchStats } = useQuery({
     queryKey: ["users-stats"],
     queryFn: () => api("/admin/users/stats"),
     staleTime: 60 * 1000,
@@ -276,6 +312,7 @@ export function UsersManagement() {
               variant="outline"
               size="sm"
               onClick={() => {
+                refetchStats();
                 if (activeTab === "gass_users") refetchUsers();
                 else refetchDirectory();
               }}
@@ -311,9 +348,17 @@ export function UsersManagement() {
             <CardHeader className="p-4 sm:p-5 border-b border-border/50 space-y-3">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
-                  <CardTitle className="text-base font-semibold">
-                    Daftar Pengguna Aktif Sistem GASS
-                  </CardTitle>
+                  <div className="flex items-center gap-2">
+                    <CardTitle className="text-base font-semibold">
+                      Daftar Pengguna Aktif Sistem GASS
+                    </CardTitle>
+                    {isFetchingUsers && (
+                      <span className="inline-flex items-center gap-1 text-xs text-emerald-700 font-medium">
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        Memuat...
+                      </span>
+                    )}
+                  </div>
                   <p className="text-xs text-muted-foreground mt-0.5">
                     Pegawai ASN Dinas Kesehatan & Puskesmas yang telah memiliki
                     hak akses peran aktif di GASS.
@@ -433,15 +478,8 @@ export function UsersManagement() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {isLoadingUsers ? (
-                      <TableRow>
-                        <TableCell
-                          colSpan={7}
-                          className="h-32 text-center text-xs text-muted-foreground"
-                        >
-                          Memuat data pengguna...
-                        </TableCell>
-                      </TableRow>
+                    {isLoadingUsers || isFetchingUsers ? (
+                      <TableSkeletonRows />
                     ) : usersList.length === 0 ? (
                       <TableRow>
                         <TableCell
@@ -727,15 +765,8 @@ export function UsersManagement() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {isLoadingDirectory ? (
-                      <TableRow>
-                        <TableCell
-                          colSpan={7}
-                          className="h-32 text-center text-xs text-muted-foreground"
-                        >
-                          Menarik data dari database User Simpeg...
-                        </TableCell>
-                      </TableRow>
+                    {isLoadingDirectory || isFetchingDirectory ? (
+                      <TableSkeletonRows />
                     ) : directoryList.length === 0 ? (
                       <TableRow>
                         <TableCell

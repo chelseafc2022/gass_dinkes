@@ -69,6 +69,7 @@ export default function Master({
     [filterKegiatanId, setFilterKegiatanId] = useState("all"),
     [editing, setEditing] = useState<any>(null),
     [form, setForm] = useState<any>({}),
+    [modalProgramYear, setModalProgramYear] = useState<string>(String(currentYear)),
     [deleting, setDeleting] = useState<any>(null);
   const debounced = useDebounced(search);
   const q = useQuery({
@@ -116,6 +117,24 @@ export default function Master({
     queryKey: ["options"],
     queryFn: () => api("/options"),
   });
+
+  const yearMaps = useMemo(() => {
+    const programYear = new Map<string, number>();
+    (opts.data?.program ?? []).forEach((p: any) => {
+      if (typeof p.tahun === "number") programYear.set(p.id, p.tahun);
+    });
+    const kegiatanYear = new Map<string, number>();
+    (opts.data?.kegiatan ?? []).forEach((k: any) => {
+      const yr = programYear.get(k.programId);
+      if (yr !== undefined) kegiatanYear.set(k.id, yr);
+    });
+    const subKegiatanYear = new Map<string, number>();
+    (opts.data?.sub_kegiatan ?? []).forEach((sk: any) => {
+      const yr = kegiatanYear.get(sk.kegiatanId);
+      if (yr !== undefined) subKegiatanYear.set(sk.id, yr);
+    });
+    return { programYear, kegiatanYear, subKegiatanYear };
+  }, [opts.data?.program, opts.data?.kegiatan, opts.data?.sub_kegiatan]);
 
   const yearOptions = useMemo(() => {
     const yearsSet = new Set<number>([currentYear]);
@@ -198,6 +217,11 @@ export default function Master({
     },
     onError: (e) => toast.error(e.message),
   });
+  const impactQuery = useQuery({
+    queryKey: ["master-impact", kind, deleting?.id],
+    queryFn: () => api(`/master/${kind}/${deleting.id}/impact`),
+    enabled: !!deleting?.id,
+  });
   const syncBidang = useMutation({
     mutationFn: () => write("/master/bidang/sync-simpeg", {}, "POST"),
     onSuccess: (data: any) => {
@@ -245,6 +269,23 @@ export default function Master({
 
   if (!c) return <p>Master tidak ditemukan.</p>;
   const edit = (row: any) => {
+    const rowProgramYear =
+      kind === "kegiatan"
+        ? (row?.program?.tahun ?? yearMaps.programYear.get(row?.programId))
+        : kind === "sub_kegiatan"
+          ? (row?.kegiatan?.program?.tahun ??
+             yearMaps.kegiatanYear.get(row?.kegiatanId))
+          : kind === "indikator"
+            ? (row?.subKegiatan?.kegiatan?.program?.tahun ??
+               yearMaps.subKegiatanYear.get(row?.subKegiatanId))
+            : undefined;
+    setModalProgramYear(
+      rowProgramYear
+        ? String(rowProgramYear)
+        : filterTahun !== "all"
+          ? filterTahun
+          : String(currentYear),
+    );
     setForm(
       Object.fromEntries(
         c.fields.map((f) => [
@@ -1739,11 +1780,68 @@ export default function Master({
                 (kind === "seksi" && f.key === "bidangId");
               const selectLabel = f.label.toLowerCase();
 
+              const isYearScopedParentField =
+                (kind === "kegiatan" && f.key === "programId") ||
+                (kind === "sub_kegiatan" && f.key === "kegiatanId") ||
+                (kind === "indikator" && f.key === "subKegiatanId");
+              const getItemYear = (o: any) =>
+                f.source === "program"
+                  ? o.tahun
+                  : f.source === "kegiatan"
+                    ? yearMaps.kegiatanYear.get(o.id)
+                    : f.source === "sub_kegiatan"
+                      ? yearMaps.subKegiatanYear.get(o.id)
+                      : undefined;
+              const rawRelationItems = opts.data?.[f.source!] ?? [];
+              const relationItems =
+                isYearScopedParentField && modalProgramYear !== "all"
+                  ? rawRelationItems.filter(
+                      (o: any) => String(getItemYear(o)) === modalProgramYear,
+                    )
+                  : rawRelationItems;
+
               return (
                 <div
                   className="field grid min-w-0 max-w-full gap-2"
                   key={f.key}
                 >
+                  {isYearScopedParentField && (
+                    <div className="grid gap-2 mb-2">
+                      <Label htmlFor="modal-program-year">Tahun anggaran</Label>
+                      <select
+                        id="modal-program-year"
+                        className="filter-select w-full h-10 rounded-md border border-input bg-background px-3 text-sm"
+                        value={modalProgramYear}
+                        onChange={(e) => {
+                          const nextYear = e.target.value;
+                          setModalProgramYear(nextYear);
+                          const currentParent = rawRelationItems.find(
+                            (o: any) => o.id === form[f.key],
+                          );
+                          if (
+                            currentParent &&
+                            nextYear !== "all" &&
+                            String(getItemYear(currentParent)) !== nextYear
+                          ) {
+                            setForm({
+                              ...form,
+                              [f.key]: null,
+                              ...(kind === "sub_kegiatan" || kind === "indikator"
+                                ? { seksiIds: [] }
+                                : {}),
+                            });
+                          }
+                        }}
+                      >
+                        <option value="all">Semua Tahun</option>
+                        {yearOptions.map((y) => (
+                          <option key={y.id} value={y.id}>
+                            {y.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
                   <Label htmlFor={f.key}>
                     {f.label}
                     {f.required ? " *" : ""}
@@ -1856,7 +1954,7 @@ export default function Master({
                         [f.key]: value === "all" ? null : value,
                       })
                     }
-                    items={(opts.data?.[f.source!] ?? []).map((o: any) => ({
+                    items={relationItems.map((o: any) => ({
                       id: o.id,
                       label: optionLabel(o),
                     }))}
@@ -1944,23 +2042,128 @@ export default function Master({
         </DialogContent>
       </Dialog>
       <Dialog open={!!deleting} onOpenChange={(v) => !v && setDeleting(null)}>
-        <DialogContent>
+        <DialogContent className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>Hapus data ini?</DialogTitle>
             <DialogDescription>
-              {deleting?.[c.name]} akan dihapus. Data yang masih digunakan oleh
-              laporan atau master lain tidak dapat dihapus.
+              Anda akan menghapus{" "}
+              <span className="font-semibold text-foreground">
+                {deleting?.[c.name]}
+              </span>
+              .
             </DialogDescription>
           </DialogHeader>
+
+          {impactQuery.isPending ? (
+            <div className="flex items-center gap-2 py-3 text-xs text-muted-foreground">
+              <LoaderCircle className="size-4 animate-spin" />
+              Memeriksa relasi dan data turunan yang terdampak...
+            </div>
+          ) : impactQuery.isError ? (
+            <p className="text-xs text-destructive">
+              Gagal memeriksa data terkait. Pastikan Anda memiliki akses Admin Dinkes.
+            </p>
+          ) : impactQuery.data?.cascade ? (
+            (() => {
+              const counts = impactQuery.data.counts || {};
+              const samples = impactQuery.data.samples || {};
+              const totalRelated =
+                (counts.kegiatan || 0) +
+                (counts.subKegiatan || 0) +
+                (counts.indikator || 0) +
+                (counts.capaianKinerja || 0) +
+                (counts.capaianKeuangan || 0);
+
+              if (totalRelated === 0) {
+                return (
+                  <div className="rounded-lg border border-emerald-200 bg-emerald-50/70 p-3 text-xs text-emerald-900">
+                    Tidak ada data turunan atau laporan capaian yang terkait. Aman untuk dihapus.
+                  </div>
+                );
+              }
+
+              return (
+                <div className="space-y-3 rounded-lg border border-destructive/30 bg-destructive/5 p-3.5 text-xs">
+                  <p className="font-semibold text-destructive">
+                    Peringatan: Menghapus data ini juga akan menghapus permanen data berikut:
+                  </p>
+                  <ul className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-foreground">
+                    {counts.kegiatan > 0 && (
+                      <li>• <strong>{counts.kegiatan}</strong> Kegiatan</li>
+                    )}
+                    {counts.subKegiatan > 0 && (
+                      <li>• <strong>{counts.subKegiatan}</strong> Sub Kegiatan</li>
+                    )}
+                    {counts.indikator > 0 && (
+                      <li>• <strong>{counts.indikator}</strong> Indikator</li>
+                    )}
+                    {counts.capaianKinerja > 0 && (
+                      <li>• <strong>{counts.capaianKinerja}</strong> Laporan Capaian Kinerja</li>
+                    )}
+                    {counts.capaianKeuangan > 0 && (
+                      <li>• <strong>{counts.capaianKeuangan}</strong> Laporan Capaian Keuangan</li>
+                    )}
+                  </ul>
+                  {samples.kegiatan?.length > 0 && (
+                    <div className="space-y-1 border-t border-destructive/20 pt-2">
+                      <p className="font-medium text-muted-foreground">Kegiatan terkait:</p>
+                      {samples.kegiatan.map((s: string, i: number) => (
+                        <p key={i} className="truncate text-foreground">• {s}</p>
+                      ))}
+                      {counts.kegiatan > samples.kegiatan.length && (
+                        <p className="text-muted-foreground">
+                          …dan {counts.kegiatan - samples.kegiatan.length} kegiatan lainnya
+                        </p>
+                      )}
+                    </div>
+                  )}
+                  {samples.subKegiatan?.length > 0 && (
+                    <div className="space-y-1 border-t border-destructive/20 pt-2">
+                      <p className="font-medium text-muted-foreground">Sub Kegiatan terkait:</p>
+                      {samples.subKegiatan.map((s: string, i: number) => (
+                        <p key={i} className="truncate text-foreground">• {s}</p>
+                      ))}
+                      {counts.subKegiatan > samples.subKegiatan.length && (
+                        <p className="text-muted-foreground">
+                          …dan {counts.subKegiatan - samples.subKegiatan.length} sub kegiatan lainnya
+                        </p>
+                      )}
+                    </div>
+                  )}
+                  {samples.indikator?.length > 0 && (
+                    <div className="space-y-1 border-t border-destructive/20 pt-2">
+                      <p className="font-medium text-muted-foreground">Indikator terkait:</p>
+                      {samples.indikator.map((s: string, i: number) => (
+                        <p key={i} className="truncate text-foreground">• {s}</p>
+                      ))}
+                      {counts.indikator > samples.indikator.length && (
+                        <p className="text-muted-foreground">
+                          …dan {counts.indikator - samples.indikator.length} indikator lainnya
+                        </p>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })()
+          ) : (
+            <p className="text-xs text-muted-foreground">
+              Data yang masih digunakan oleh laporan atau master lain tidak dapat dihapus.
+            </p>
+          )}
+
           <DialogFooter>
             <Button variant="outline" onClick={() => setDeleting(null)}>
               Batal
             </Button>
             <Button
               variant="destructive"
-              disabled={remove.isPending}
+              disabled={remove.isPending || impactQuery.isPending}
               onClick={() => remove.mutate()}
             >
+              {remove.isPending && (
+                <LoaderCircle className="size-4 animate-spin" />
+              )}
               Hapus data
             </Button>
           </DialogFooter>
