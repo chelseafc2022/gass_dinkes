@@ -99,6 +99,7 @@ export async function seedDataAwal() {
             programId: progDb.id,
             kodeKegiatan: k.kodeKegiatan,
             namaKegiatan: k.namaKegiatan,
+            bidangId,
           },
         });
       } else {
@@ -107,6 +108,7 @@ export async function seedDataAwal() {
           data: {
             kodeKegiatan: k.kodeKegiatan,
             namaKegiatan: k.namaKegiatan,
+            bidangId: kegDb.bidangId || bidangId,
           },
         });
       }

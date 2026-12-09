@@ -139,8 +139,8 @@ export class EgovService implements OnModuleDestroy {
 
   async getInstansiList() {
     const rows = await this.read(
-      `SELECT id, instansi FROM simpeg.instansi WHERE id = ? OR instansi LIKE '%KESEHATAN%' ORDER BY CASE WHEN id = ? THEN 0 ELSE 1 END, instansi ASC`,
-      [DINKES_INSTANSI_ID, DINKES_INSTANSI_ID],
+      `SELECT id, instansi FROM simpeg.instansi ORDER BY CASE WHEN id = ? THEN 0 ELSE 1 END, instansi ASC`,
+      [DINKES_INSTANSI_ID],
     );
     return rows.map((r) => ({
       id: String(r.id),
@@ -325,20 +325,21 @@ export class EgovService implements OnModuleDestroy {
   }
 
   async getFaskesFromSimpeg() {
-    // Ambil semua sub unit kerja di bawah Dinas Kesehatan yang bukan dinas induk
+    // Ambil semua unit kerja di bawah Dinas Kesehatan termasuk dinas induk
     const rows = await this.read(
       `SELECT 
         id,
         unit_kerja AS "namaUnitKerja",
         alamat
        FROM simpeg.unit_kerja
-       WHERE instansi = ? AND unit_kerja != 'DINAS KESEHATAN'
+       WHERE instansi = ?
        ORDER BY unit_kerja ASC`,
       [DINKES_INSTANSI_ID],
     );
 
     // Pemetaan nama puskesmas / rumah sakit yang menggunakan nama desa ke nama kecamatan di Konawe Selatan
     const desaKecMap: Record<string, string> = {
+      "DINAS KESEHATAN": "ANDOOLO",
       "ATARI JAYA": "LALEMBUU",
       "ANDOOLO UTAMA": "BUKE",
       "BIMA MAROA": "ANDOOLO BARAT",
@@ -356,26 +357,40 @@ export class EgovService implements OnModuleDestroy {
 
     return rows.map((r: any) => {
       const rawName = String(r.namaUnitKerja || "").trim();
-      const cleanName = rawName.replace(/^UPTD PUSKESMAS\s+/i, "").trim().toUpperCase();
       const upperRaw = rawName.toUpperCase();
+      const isDinkesInduk = upperRaw === "DINAS KESEHATAN";
+      const cleanName = isDinkesInduk
+        ? "Dinas Kesehatan (Induk)"
+        : rawName.replace(/^UPTD PUSKESMAS\s+/i, "").trim().toUpperCase();
 
       const targetKecamatan =
-        desaKecMap[cleanName] || desaKecMap[upperRaw] || cleanName;
+        desaKecMap[upperRaw] ||
+        desaKecMap[cleanName] ||
+        desaKecMap[cleanName.toUpperCase()] ||
+        cleanName;
 
       const isRS =
         upperRaw.includes("RUMAH SAKIT") ||
         upperRaw.includes("RSUD") ||
         upperRaw.includes("RSU");
 
+      const jenisFaskes = isDinkesInduk
+        ? "DINAS_KESEHATAN"
+        : isRS
+          ? "RUMAH_SAKIT"
+          : "PUSKESMAS";
+
       return {
         simpegId: String(r.id),
-        namaFaskes: rawName,
-        jenisFaskes: isRS ? "RUMAH_SAKIT" : "PUSKESMAS",
+        namaFaskes: isDinkesInduk ? "Dinas Kesehatan (Induk)" : rawName,
+        jenisFaskes,
         targetKecamatanNama: targetKecamatan,
         alamat:
           r.alamat && r.alamat.trim() !== "-" && r.alamat.trim() !== ""
             ? String(r.alamat).trim()
-            : null,
+            : isDinkesInduk
+              ? "Kompleks Perkantoran Pemda Konawe Selatan, Andoolo"
+              : null,
       };
     });
   }
@@ -506,6 +521,98 @@ export class EgovService implements OnModuleDestroy {
     const words = clean.split(/\s+/).slice(1);
     const code = (words.map((w) => w[0]).join("") || "BDG").toUpperCase();
     return { kode: code, nama: clean };
+  }
+
+  async getSeksiDinkesFromSimpeg() {
+    const rows = await this.read(
+      `SELECT 
+        j._id AS "jabatanId",
+        j.jabatan AS "namaJabatan",
+        b.nip,
+        b.nama,
+        b.gelar_depan AS "gelarDepan",
+        b.gelar_belakang AS "gelarBelakang",
+        k.unit_kerja AS "unitKerja"
+      FROM simpeg.biodata b
+      JOIN simpeg.jabatan j ON b.jabatan = j._id
+      JOIN simpeg.unit_kerja k ON b.unit_kerja = k.id
+      WHERE k.instansi = ? AND k.unit_kerja = 'DINAS KESEHATAN'
+        AND (j.jabatan LIKE '%SEKSI%' OR j.jabatan LIKE '%SUB BAGIAN%')
+      ORDER BY j.jabatan ASC`,
+      [DINKES_INSTANSI_ID],
+    );
+
+    return rows.map((r: any) => {
+      const jabatanStr = String(r.namaJabatan || "");
+      const namaLengkap = this.formatNamaLengkap(r);
+      const cleanNip = String(r.nip || "").replace(/\s+/g, "");
+      const { kodeSeksi, namaSeksi, kodeBidang } = this.formatSeksiDanBidang(jabatanStr);
+
+      return {
+        jabatanId: String(r.jabatanId),
+        jabatanSimpeg: jabatanStr,
+        kodeSeksi,
+        namaSeksi,
+        kodeBidang,
+        kepalaSeksi: cleanNip ? `${namaLengkap} (NIP: ${cleanNip})` : namaLengkap,
+        pejabatNama: namaLengkap,
+        pejabatNip: cleanNip,
+      };
+    });
+  }
+
+  private formatSeksiDanBidang(jabatan: string): { kodeSeksi: string; namaSeksi: string; kodeBidang: string } {
+    const upper = jabatan.toUpperCase().trim();
+    if (upper.includes("UMUM DAN KEPEGAWAIAN")) {
+      return { kodeSeksi: "SUBBAG-UMPEG", namaSeksi: "Sub Bagian Umum dan Kepegawaian", kodeBidang: "SEKR" };
+    }
+    if (upper.includes("KEUANGAN DAN PERLENGKAPAN")) {
+      return { kodeSeksi: "SUBBAG-KEU", namaSeksi: "Sub Bagian Keuangan dan Perlengkapan", kodeBidang: "SEKR" };
+    }
+    if (upper.includes("PENYUSUNAN PROGRAM")) {
+      return { kodeSeksi: "SUBBAG-PROGLAP", namaSeksi: "Sub Bagian Penyusunan Program dan Pelaporan", kodeBidang: "SEKR" };
+    }
+    if (upper.includes("KESEHATAN KELUARGA")) {
+      return { kodeSeksi: "SEKSI-KESGA", namaSeksi: "Seksi Kesehatan Keluarga", kodeBidang: "KESMAS" };
+    }
+    if (upper.includes("GIZI MASYARAKAT")) {
+      return { kodeSeksi: "SEKSI-GIZIKERJA", namaSeksi: "Seksi Gizi Masyarakat, Kesehatan Kerja dan Olahraga", kodeBidang: "KESMAS" };
+    }
+    if (upper.includes("KESLING") || upper.includes("PROMOSI")) {
+      return { kodeSeksi: "SEKSI-PROMKESLING", namaSeksi: "Seksi Kesling, Promosi dan Pemberdayaan Masyarakat", kodeBidang: "KESMAS" };
+    }
+    if (upper.includes("SURVEILANS") || upper.includes("IMUNISASI")) {
+      return { kodeSeksi: "SEKSI-SURVIMUN", namaSeksi: "Seksi Surveilans, Imunisasi dan Karantina Kesehatan", kodeBidang: "P2P" };
+    }
+    if (upper.includes("MENULAR")) {
+      return { kodeSeksi: "SEKSI-P2ML", namaSeksi: "Seksi Pencegahan dan Pengendalian Penyakit Menular Langsung", kodeBidang: "P2P" };
+    }
+    if (upper.includes("TIDAK MENULAR") || upper.includes("JIWA")) {
+      return { kodeSeksi: "SEKSI-P2PTM", namaSeksi: "Seksi Pencegahan dan Pengendalian Penyakit Tidak Menular dan Kesehatan Jiwa", kodeBidang: "P2P" };
+    }
+    if (upper.includes("PRIMER") || upper.includes("TRADISIONAL") || upper.includes("RUJUKAN")) {
+      return { kodeSeksi: "SEKSI-YANKES-PRT", namaSeksi: "Seksi Pelayanan Kesehatan Primer, Rujukan dan Tradisional", kodeBidang: "YANKES" };
+    }
+    if (upper.includes("FASILITASI")) {
+      return { kodeSeksi: "SEKSI-FASILITAS", namaSeksi: "Seksi Fasilitasi Pelayanan Kesehatan", kodeBidang: "YANKES" };
+    }
+    if (upper.includes("MUTU") || upper.includes("AKREDITASI")) {
+      return { kodeSeksi: "SEKSI-MUTU", namaSeksi: "Seksi Mutu dan Akreditasi Pelayanan Kesehatan", kodeBidang: "YANKES" };
+    }
+    if (upper.includes("PELAYANAN FARMASI")) {
+      return { kodeSeksi: "SEKSI-FARMASI", namaSeksi: "Seksi Pelayanan Farmasi", kodeBidang: "FARMALKES" };
+    }
+    if (upper.includes("PENGAWASAN OBAT") || upper.includes("ALAT KESEHATAN")) {
+      return { kodeSeksi: "SEKSI-ALKES", namaSeksi: "Seksi Pengawasan Obat, Makanan Minuman dan Alkes", kodeBidang: "FARMALKES" };
+    }
+    if (upper.includes("SUMBER DAYA MANUSIA") || upper.includes("SDM")) {
+      return { kodeSeksi: "SEKSI-SDMK", namaSeksi: "Seksi Sumber Daya Manusia Kesehatan", kodeBidang: "FARMALKES" };
+    }
+    const clean = upper
+      .replace(/^KEPALA\s+(?:SEKSI|SUB\s+BAGIAN)\s+/, "")
+      .toLowerCase()
+      .replace(/(?:^|\s)\S/g, (a) => a.toUpperCase());
+    return { kodeSeksi: "SEKSI-" + clean.substring(0, 8).toUpperCase(), namaSeksi: clean, kodeBidang: "SEKR" };
   }
 
   async lookup(q: string, instansiId = DINKES_INSTANSI_ID) {

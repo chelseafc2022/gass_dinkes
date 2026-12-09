@@ -7,6 +7,7 @@ import { JwtService } from "@nestjs/jwt";
 import { createHash, randomBytes } from "crypto";
 import { PrismaService } from "../prisma/prisma.service";
 import { EgovService } from "./egov.service";
+import { ensureKepalaBidangUsers, ensureKepalaSeksiUsers } from "./auto-register";
 import { defaultPermission, hardPermission, MENUS } from "../common/policy";
 const hash = (token: string) =>
   createHash("sha256").update(token).digest("hex");
@@ -30,18 +31,39 @@ export class AuthService {
   ) {}
   async login(identifier: string, password: string) {
     const profile = await this.egov.authenticate(identifier, password);
-    const user = await this.db.user.findUnique({
+    let user = await this.db.user.findUnique({
       where: { nip: String(profile.nip) },
     });
+    const upperJabatan = String(profile.jabatan).toUpperCase();
+    if (
+      (!user || !user.isActive || user.role !== "AKUN_BIDANG") &&
+      (upperJabatan.includes("KEPALA BIDANG") ||
+        upperJabatan.includes("SEKRETARIS DINAS"))
+    ) {
+      await ensureKepalaBidangUsers(this.db, this.egov);
+      user = await this.db.user.findUnique({
+        where: { nip: String(profile.nip) },
+      });
+    } else if (
+      (!user || !user.isActive || user.role !== "AKUN_SEKSI") &&
+      (upperJabatan.includes("KEPALA SEKSI") ||
+        upperJabatan.includes("KEPALA SUB BAGIAN"))
+    ) {
+      await ensureKepalaSeksiUsers(this.db, this.egov);
+      user = await this.db.user.findUnique({
+        where: { nip: String(profile.nip) },
+      });
+    }
     if (!user?.isActive)
       throw new ForbiddenException(
         "Akun eGov valid, tetapi akses GASS belum diberikan atau tidak aktif. Hubungi Admin Dinkes.",
       );
     if (
       (user.role === "OPERATOR_PUSKESMAS" && !user.faskesId) ||
-      (user.role === "AKUN_BIDANG" && !user.bidangId)
+      (user.role === "AKUN_BIDANG" && !user.bidangId) ||
+      (user.role === "AKUN_SEKSI" && (!user.bidangId || !user.seksiId))
     )
-      throw new ForbiddenException("Penugasan faskes/bidang belum lengkap.");
+      throw new ForbiddenException("Penugasan faskes/bidang/seksi belum lengkap.");
     await this.db.user.update({
       where: { id: user.id },
       data: {
@@ -112,7 +134,7 @@ export class AuthService {
   async me(id: string) {
     const user = await this.db.user.findUniqueOrThrow({
       where: { id },
-      include: { faskes: true, bidang: true },
+      include: { faskes: true, bidang: true, seksi: true },
     });
     const permissions = await this.db.menuPermission.findMany({
       where: { role: user.role },

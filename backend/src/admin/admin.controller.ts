@@ -13,6 +13,7 @@ import {
 import { z } from "zod";
 import { CurrentUser, Menu } from "../auth/security";
 import { EgovService } from "../auth/egov.service";
+import { ensureSimpegPejabatUsers } from "../auth/auto-register";
 import { PrismaService } from "../prisma/prisma.service";
 import type { Actor } from "../common/policy";
 import {
@@ -46,6 +47,7 @@ const userSchema = z
     role: z.enum(ROLES),
     faskesId: z.string().nullable(),
     bidangId: z.string().nullable(),
+    seksiId: z.string().nullable().optional(),
     email: z.email().nullable().optional(),
     isActive: z.boolean(),
   })
@@ -230,7 +232,7 @@ export class AdminController {
     const nips = dir.data.map((d) => d.nip);
     const localUsers = await this.db.user.findMany({
       where: { nip: { in: nips } },
-      include: { faskes: true, bidang: true },
+      include: { faskes: true, bidang: true, seksi: true },
     });
     const userMap = new Map(localUsers.map((u) => [u.nip, u]));
 
@@ -248,8 +250,10 @@ export class AdminController {
         gassUserId: local?.id || null,
         faskesId: local?.faskesId || null,
         bidangId: local?.bidangId || null,
+        seksiId: local?.seksiId || null,
         faskes: local?.faskes || null,
         bidang: local?.bidang || null,
+        seksi: local?.seksi || null,
         email: local?.email || null,
       };
     });
@@ -258,6 +262,7 @@ export class AdminController {
   }
 
   @Menu("pengguna") @Get("users/stats") async stats() {
+    await ensureSimpegPejabatUsers(this.db, this.egov);
     const [totalPegawai, totalActiveUsers, totalUsersInDb, unitKerjaList] =
       await Promise.all([
         this.egov.countPegawaiDinkes(),
@@ -289,6 +294,7 @@ export class AdminController {
     @Query("page") pageRaw?: string,
     @Query("limit") limitRaw?: string,
   ) {
+    await ensureSimpegPejabatUsers(this.db, this.egov);
     const where: any = {};
     if (search && search.trim() !== "") {
       const s = search.trim();
@@ -336,7 +342,7 @@ export class AdminController {
 
     const allUsers = await this.db.user.findMany({
       where,
-      include: { faskes: true, bidang: true },
+      include: { faskes: true, bidang: true, seksi: true },
       orderBy: { name: "asc" },
     });
     const nips = allUsers.map((u) => u.nip).filter(Boolean);
@@ -358,6 +364,7 @@ export class AdminController {
         role: z.enum(ROLES),
         faskesId: z.string().nullable().optional(),
         bidangId: z.string().nullable().optional(),
+        seksiId: z.string().nullable().optional(),
         email: z.string().email().nullable().optional().or(z.literal("")),
       })
       .parse(body);
@@ -367,6 +374,9 @@ export class AdminController {
     }
     if (b.role === "AKUN_BIDANG" && !b.bidangId) {
       throw new BadRequestException("Penugasan bidang Dinkes wajib dipilih.");
+    }
+    if (b.role === "AKUN_SEKSI" && (!b.bidangId || !b.seksiId)) {
+      throw new BadRequestException("Penugasan bidang dan seksi Dinkes wajib dipilih.");
     }
 
     const cleanNip = b.nip.trim().replace(/\s+/g, "");
@@ -385,9 +395,10 @@ export class AdminController {
           role: b.role,
           isActive: true,
           faskesId: b.role === "OPERATOR_PUSKESMAS" ? b.faskesId : null,
-          bidangId: b.role === "AKUN_BIDANG" ? b.bidangId : null,
+          bidangId: ["AKUN_BIDANG", "AKUN_SEKSI"].includes(b.role) ? b.bidangId : null,
+          seksiId: b.role === "AKUN_SEKSI" ? b.seksiId : null,
         },
-        include: { faskes: true, bidang: true },
+        include: { faskes: true, bidang: true, seksi: true },
       });
     } else {
       user = await this.db.user.update({
@@ -397,9 +408,10 @@ export class AdminController {
           isActive: true,
           email: b.email ? b.email : user.email,
           faskesId: b.role === "OPERATOR_PUSKESMAS" ? b.faskesId : null,
-          bidangId: b.role === "AKUN_BIDANG" ? b.bidangId : null,
+          bidangId: ["AKUN_BIDANG", "AKUN_SEKSI"].includes(b.role) ? b.bidangId : null,
+          seksiId: b.role === "AKUN_SEKSI" ? b.seksiId : null,
         },
-        include: { faskes: true, bidang: true },
+        include: { faskes: true, bidang: true, seksi: true },
       });
       await this.db.session.deleteMany({ where: { userId: user.id } });
     }

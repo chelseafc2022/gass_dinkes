@@ -2,6 +2,7 @@ import { BadRequestException, ForbiddenException } from "@nestjs/common";
 export const ROLES = [
   "ADMIN_DINKES",
   "AKUN_BIDANG",
+  "AKUN_SEKSI",
   "OPERATOR_PUSKESMAS",
   "KEPALA_DINAS",
 ] as const;
@@ -16,18 +17,21 @@ export const MENUS = [
   "master_kecamatan",
   "master_faskes",
   "master_bidang",
+  "master_seksi",
   "capaian_kinerja",
   "capaian_keuangan",
   "jadwal",
   "pengguna",
   "otoritas",
   "audit",
+  "manual_book",
 ] as const;
 export interface Actor {
   id: string;
   role: string;
   faskesId: string | null;
   bidangId: string | null;
+  seksiId: string | null;
   name: string;
   nip: string;
   isActive: boolean;
@@ -50,10 +54,17 @@ export function defaultPermission(role: string, menu: string) {
   if (role === "ADMIN_DINKES") return true;
   if (["dashboard", "capaian_kinerja", "capaian_keuangan"].includes(menu))
     return true;
-  return (
+  if (
     role === "AKUN_BIDANG" &&
-    ["master_program", "master_kegiatan", "master_sub_kegiatan"].includes(menu)
-  );
+    ["master_program", "master_kegiatan", "master_sub_kegiatan", "master_seksi"].includes(menu)
+  )
+    return true;
+  if (
+    role === "AKUN_SEKSI" &&
+    ["master_sub_kegiatan", "master_indikator"].includes(menu)
+  )
+    return true;
+  return false;
 }
 export function hardPermission(role: string, menu: string) {
   if (menu === "master_threshold") return role === "ADMIN_DINKES";

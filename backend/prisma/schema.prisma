@@ -38,26 +38,40 @@ model Program {
 }
 
 model Kegiatan {
-  id             String        @id @default(cuid())
+  id             String           @id @default(cuid())
   programId      String
   kodeKegiatan   String
   namaKegiatan   String
-  program        Program       @relation(fields: [programId], references: [id], onDelete: Restrict)
+  bidangId       String?          // Bidang Pengampu / Penanggung Jawab Bidang
+  program        Program          @relation(fields: [programId], references: [id], onDelete: Restrict)
+  bidang         PenanggungJawab? @relation(fields: [bidangId], references: [id], onDelete: SetNull)
+  bidangs        KegiatanBidang[]
   subKegiatan    SubKegiatan[]
-  createdAt      DateTime      @default(now())
-  updatedAt      DateTime      @updatedAt
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+}
+
+model KegiatanBidang {
+  id          String          @id @default(cuid())
+  kegiatanId  String
+  bidangId    String
+  kegiatan    Kegiatan        @relation(fields: [kegiatanId], references: [id], onDelete: Cascade)
+  bidang      PenanggungJawab @relation(fields: [bidangId], references: [id], onDelete: Cascade)
+
+  @@unique([kegiatanId, bidangId])
 }
 
 model SubKegiatan {
-  id                String            @id @default(cuid())
+  id                String             @id @default(cuid())
   kegiatanId        String
   kodeSubKegiatan   String
   namaSubKegiatan   String
-  kegiatan          Kegiatan          @relation(fields: [kegiatanId], references: [id], onDelete: Restrict)
+  kegiatan          Kegiatan           @relation(fields: [kegiatanId], references: [id], onDelete: Restrict)
+  seksi             SubKegiatanSeksi[]
   indikator         Indikator[]
   capaianKeuangan   CapaianKeuangan[]
-  createdAt         DateTime          @default(now())
-  updatedAt         DateTime          @updatedAt
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
 }
 
 model Indikator {
@@ -76,6 +90,7 @@ model Indikator {
   subKegiatan        SubKegiatan        @relation(fields: [subKegiatanId], references: [id], onDelete: Restrict)
   satuan             Satuan             @relation(fields: [satuanId], references: [id])
   bidang             IndikatorBidang[]
+  seksi              IndikatorSeksi[]
   capaianKinerja     CapaianKinerja[]
   createdAt          DateTime           @default(now())
   updatedAt          DateTime           @updatedAt
@@ -91,6 +106,40 @@ model IndikatorBidang {
   @@unique([indikatorId, bidangId])
 }
 
+model Seksi {
+  id           String             @id @default(cuid())
+  bidangId     String
+  kodeSeksi    String?
+  namaSeksi    String
+  kepalaSeksi  String?
+  bidang       PenanggungJawab    @relation(fields: [bidangId], references: [id], onDelete: Cascade)
+  subKegiatans SubKegiatanSeksi[]
+  indikators   IndikatorSeksi[]
+  users        User[]
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+}
+
+model SubKegiatanSeksi {
+  id            String      @id @default(cuid())
+  subKegiatanId String
+  seksiId       String
+  subKegiatan   SubKegiatan @relation(fields: [subKegiatanId], references: [id], onDelete: Cascade)
+  seksi         Seksi       @relation(fields: [seksiId], references: [id], onDelete: Cascade)
+
+  @@unique([subKegiatanId, seksiId])
+}
+
+model IndikatorSeksi {
+  id          String    @id @default(cuid())
+  indikatorId String
+  seksiId     String
+  indikator   Indikator @relation(fields: [indikatorId], references: [id], onDelete: Cascade)
+  seksi       Seksi     @relation(fields: [seksiId], references: [id], onDelete: Cascade)
+
+  @@unique([indikatorId, seksiId])
+}
+
 // Satu aturan global untuk setiap triwulan, berlaku bagi seluruh indikator.
 model ThresholdTriwulan {
   triwulan  Int      @id
@@ -104,6 +153,9 @@ model PenanggungJawab {
   kodeBidang      String?
   namaBidang      String
   kepalaBidang    String?
+  kegiatans       Kegiatan[]
+  kegiatanBidangs KegiatanBidang[]
+  seksis          Seksi[]
   indikator       IndikatorBidang[]
   programs        Program[]
   users           User[]
@@ -240,8 +292,10 @@ model User {
   isActive Boolean @default(true)
   faskesId String?
   bidangId String?
+  seksiId  String?
   faskes Faskes? @relation(fields: [faskesId], references: [id])
   bidang PenanggungJawab? @relation(fields: [bidangId], references: [id])
+  seksi  Seksi? @relation(fields: [seksiId], references: [id])
   sessions Session[]
   verifikasiKinerja VerifikasiKinerjaBulanan[]
   verifikasiKeuangan VerifikasiKeuanganBulanan[]
@@ -307,4 +361,17 @@ model AuditLog {
   entityId  String
   details   String?
   createdAt DateTime @default(now())
+}
+
+model ManualBook {
+  id          String   @id @default(cuid())
+  title       String
+  description String?
+  targetRole  String   @default("OPERATOR_PUSKESMAS")
+  fileName    String
+  storedName  String
+  fileSize    Int
+  uploadedBy  String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 }

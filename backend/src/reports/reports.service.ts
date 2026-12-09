@@ -50,9 +50,28 @@ export class ReportsService {
     const b = u.role === "AKUN_BIDANG" ? u.bidangId : q.bidangId;
     if (u.role === "AKUN_BIDANG" && !b)
       throw new ForbiddenException("Bidang belum ditetapkan.");
+    if (u.role === "AKUN_SEKSI" && !u.seksiId)
+      throw new ForbiddenException("Seksi belum ditetapkan.");
+
     return {
       ...(q.kategori ? { kategoriIndikator: q.kategori } : {}),
-      ...(b ? { bidang: { some: { bidangId: b } } } : {}),
+      ...(u.role === "AKUN_SEKSI"
+        ? {
+            OR: [
+              { seksi: { some: { seksiId: u.seksiId! } } },
+              { subKegiatan: { seksi: { some: { seksiId: u.seksiId! } } } },
+            ],
+          }
+        : b
+          ? {
+              OR: [
+                { bidang: { some: { bidangId: b } } },
+                { subKegiatan: { kegiatan: { bidangId: b } } },
+                { subKegiatan: { kegiatan: { bidangs: { some: { bidangId: b } } } } },
+                { subKegiatan: { kegiatan: { program: { bidangId: b } } } },
+              ],
+            }
+          : {}),
       subKegiatan: { kegiatan: { program: { tahun: q.tahun } } },
     };
   }
@@ -60,6 +79,9 @@ export class ReportsService {
     const b = u.role === "AKUN_BIDANG" ? u.bidangId : q.bidangId;
     if (u.role === "AKUN_BIDANG" && !b)
       throw new ForbiddenException("Bidang belum ditetapkan.");
+    if (u.role === "AKUN_SEKSI" && !u.seksiId)
+      throw new ForbiddenException("Seksi belum ditetapkan.");
+
     return {
       kegiatan: {
         program: {
@@ -67,9 +89,18 @@ export class ReportsService {
           ...(u.role === "OPERATOR_PUSKESMAS" ? { isAksesFaskes: true } : {}),
         },
       },
-      ...(b
-        ? { indikator: { some: { bidang: { some: { bidangId: b } } } } }
-        : {}),
+      ...(u.role === "AKUN_SEKSI"
+        ? { seksi: { some: { seksiId: u.seksiId! } } }
+        : b
+          ? {
+              OR: [
+                { kegiatan: { bidangId: b } },
+                { kegiatan: { bidangs: { some: { bidangId: b } } } },
+                { kegiatan: { program: { bidangId: b } } },
+                { indikator: { some: { bidang: { some: { bidangId: b } } } } },
+              ],
+            }
+          : {}),
     };
   }
   async periods(u: Actor, year: number, db: any = this.db) {
@@ -144,7 +175,7 @@ export class ReportsService {
     // Lists are already scoped to the responsible bidang via indicatorWhere/subWhere.
     const data = rows.map((r) => ({
       ...this.summarize(r, kind, q, threshold),
-      canVerify: ["ADMIN_DINKES", "AKUN_BIDANG"].includes(u.role),
+      canVerify: ["ADMIN_DINKES", "AKUN_BIDANG", "AKUN_SEKSI"].includes(u.role),
     }));
     const available =
       kind === "kinerja"
@@ -379,9 +410,9 @@ export class ReportsService {
     u: Actor,
     body: unknown,
   ) {
-    if (!["ADMIN_DINKES", "AKUN_BIDANG"].includes(u.role))
+    if (!["ADMIN_DINKES", "AKUN_BIDANG", "AKUN_SEKSI"].includes(u.role))
       throw new ForbiddenException(
-        "Verifikasi hanya oleh Admin Dinkes atau penanggung jawab indikator.",
+        "Verifikasi hanya oleh Admin Dinkes, bidang, atau seksi pengampu.",
       );
     const b = z
       .object({
@@ -401,21 +432,40 @@ export class ReportsService {
       async (tx) => {
         if (u.role === "AKUN_BIDANG" && !u.bidangId)
           throw new ForbiddenException("Bidang belum ditetapkan.");
-        const responsibility = { bidang: { some: { bidangId: u.bidangId! } } };
+        if (u.role === "AKUN_SEKSI" && !u.seksiId)
+          throw new ForbiddenException("Seksi belum ditetapkan.");
+
+        const responsibility =
+          u.role === "AKUN_SEKSI"
+            ? {
+                OR: [
+                  { seksi: { some: { seksiId: u.seksiId! } } },
+                  { subKegiatan: { seksi: { some: { seksiId: u.seksiId! } } } },
+                ],
+              }
+            : {
+                OR: [
+                  { bidang: { some: { bidangId: u.bidangId! } } },
+                  { subKegiatan: { kegiatan: { bidangId: u.bidangId! } } },
+                  { subKegiatan: { kegiatan: { bidangs: { some: { bidangId: u.bidangId! } } } } },
+                  { subKegiatan: { kegiatan: { program: { bidangId: u.bidangId! } } } },
+                ],
+              };
+
         const row = await (tx as any)[model].findFirst({
           where: {
             id,
-            ...(u.role === "AKUN_BIDANG"
+            ...(["AKUN_BIDANG", "AKUN_SEKSI"].includes(u.role)
               ? kind === "kinerja"
                 ? { indikator: responsibility }
-                : { subKegiatan: { indikator: { some: responsibility } } }
+                : { subKegiatan: { OR: [{ seksi: { some: { seksiId: u.seksiId || "" } } }, { indikator: { some: responsibility } }] } }
               : {}),
           },
           include: { verifikasiBulanan: true },
         });
         if (!row)
           throw new ForbiddenException(
-            "Laporan tidak ditemukan atau bukan tanggung jawab bidang Anda.",
+            "Laporan tidak ditemukan atau bukan tanggung jawab bidang/seksi Anda.",
           );
         const previous = row.verifikasiBulanan.find(
           (m: any) => m.bulan === b.bulan,
@@ -470,9 +520,9 @@ export class ReportsService {
     u: Actor,
     body: unknown,
   ) {
-    if (!["ADMIN_DINKES", "AKUN_BIDANG"].includes(u.role))
+    if (!["ADMIN_DINKES", "AKUN_BIDANG", "AKUN_SEKSI"].includes(u.role))
       throw new ForbiddenException(
-        "Verifikasi hanya oleh Admin Dinkes atau penanggung jawab indikator.",
+        "Verifikasi hanya oleh Admin Dinkes, bidang, atau seksi pengampu.",
       );
     const b = z
       .object({
@@ -489,21 +539,40 @@ export class ReportsService {
       async (tx) => {
         if (u.role === "AKUN_BIDANG" && !u.bidangId)
           throw new ForbiddenException("Bidang belum ditetapkan.");
-        const responsibility = { bidang: { some: { bidangId: u.bidangId! } } };
+        if (u.role === "AKUN_SEKSI" && !u.seksiId)
+          throw new ForbiddenException("Seksi belum ditetapkan.");
+
+        const responsibility =
+          u.role === "AKUN_SEKSI"
+            ? {
+                OR: [
+                  { seksi: { some: { seksiId: u.seksiId! } } },
+                  { subKegiatan: { seksi: { some: { seksiId: u.seksiId! } } } },
+                ],
+              }
+            : {
+                OR: [
+                  { bidang: { some: { bidangId: u.bidangId! } } },
+                  { subKegiatan: { kegiatan: { bidangId: u.bidangId! } } },
+                  { subKegiatan: { kegiatan: { bidangs: { some: { bidangId: u.bidangId! } } } } },
+                  { subKegiatan: { kegiatan: { program: { bidangId: u.bidangId! } } } },
+                ],
+              };
+
         const row = await (tx as any)[model].findFirst({
           where: {
             id,
-            ...(u.role === "AKUN_BIDANG"
+            ...(["AKUN_BIDANG", "AKUN_SEKSI"].includes(u.role)
               ? kind === "kinerja"
                 ? { indikator: responsibility }
-                : { subKegiatan: { indikator: { some: responsibility } } }
+                : { subKegiatan: { OR: [{ seksi: { some: { seksiId: u.seksiId || "" } } }, { indikator: { some: responsibility } }] } }
               : {}),
           },
           include: { verifikasiBulanan: true },
         });
         if (!row)
           throw new ForbiddenException(
-            "Laporan tidak ditemukan atau bukan tanggung jawab bidang Anda.",
+            "Laporan tidak ditemukan atau bukan tanggung jawab bidang/seksi Anda.",
           );
 
         const targetMonths = row.verifikasiBulanan.filter(

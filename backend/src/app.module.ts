@@ -14,6 +14,7 @@ import { ThresholdService } from "./master/threshold.service";
 import { ReportsController } from "./reports/reports.controller";
 import { ReportsService } from "./reports/reports.service";
 import { AdminController } from "./admin/admin.controller";
+import { ManualBookController } from "./admin/manual-book.controller";
 import { NotificationsService } from "./notifications/notifications.service";
 @Controller("health")
 class HealthController {
@@ -33,6 +34,7 @@ class HealthController {
     MasterController,
     ReportsController,
     AdminController,
+    ManualBookController,
   ],
   providers: [
     PrismaService,

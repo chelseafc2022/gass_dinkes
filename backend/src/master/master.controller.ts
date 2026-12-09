@@ -30,6 +30,12 @@ export class MasterController {
   @Post("master/bidang/sync-simpeg") syncSimpegBidang(@CurrentUser() u: Actor) {
     return this.service.syncSimpegBidang(u);
   }
+  @Get("master/seksi/simpeg") simpegSeksi() {
+    return this.service.getSimpegSeksiList();
+  }
+  @Post("master/seksi/sync-simpeg") syncSimpegSeksi(@CurrentUser() u: Actor) {
+    return this.service.syncSimpegSeksi(u);
+  }
   @Get("master/kecamatan/egov") egovKecamatan() {
     return this.service.getEgovKecamatanList();
   }
@@ -67,6 +73,13 @@ export class MasterController {
     @Body() b: unknown,
   ) {
     return this.service.save(k, u, b, id);
+  }
+  @Get("master/:kind/:id/impact") impact(
+    @Param("kind") k: string,
+    @Param("id") id: string,
+    @CurrentUser() u: Actor,
+  ) {
+    return this.service.deleteImpact(k, u, id);
   }
   @Delete("master/:kind/:id") remove(
     @Param("kind") k: string,
