@@ -97,6 +97,12 @@ export const masterConfig: Record<
         required: true,
       },
       {
+        key: "sumberDana",
+        label: "Sumber dana",
+        type: "select",
+        options: ["BOK", "PAD", "JKN", "Sumber Dana Lainnya"],
+      },
+      {
         key: "seksiIds",
         label: "Seksi pelaksana (pilih satu atau lebih)",
         type: "multi",

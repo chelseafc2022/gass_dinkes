@@ -67,6 +67,7 @@ export default function Master({
     [filterProgramId, setFilterProgramId] = useState("all"),
     [filterBidangId, setFilterBidangId] = useState("all"),
     [filterKegiatanId, setFilterKegiatanId] = useState("all"),
+    [filterSumberDana, setFilterSumberDana] = useState("all"),
     [editing, setEditing] = useState<any>(null),
     [form, setForm] = useState<any>({}),
     [modalProgramYear, setModalProgramYear] = useState<string>(String(currentYear)),
@@ -88,6 +89,7 @@ export default function Master({
       ["sub_kegiatan", "indikator"].includes(kind)
         ? filterKegiatanId
         : undefined,
+      kind === "sub_kegiatan" ? filterSumberDana : undefined,
     ],
     queryFn: () =>
       api(
@@ -108,6 +110,9 @@ export default function Master({
           ...(["sub_kegiatan", "indikator"].includes(kind) &&
           filterKegiatanId !== "all"
             ? { kegiatanId: filterKegiatanId }
+            : {}),
+          ...(kind === "sub_kegiatan" && filterSumberDana !== "all"
+            ? { sumberDana: filterSumberDana }
             : {}),
         })}`,
       ),
@@ -695,6 +700,23 @@ export default function Master({
                 )}
               </div>
             ),
+          },
+          {
+            accessorKey: "sumberDana",
+            header: "Sumber Dana",
+            cell: ({ getValue }) => {
+              const val = String(getValue() || "").trim();
+              if (!val) {
+                return (
+                  <span className="text-xs text-muted-foreground italic">—</span>
+                );
+              }
+              return (
+                <Badge variant="outline" className="text-[11px]">
+                  {val}
+                </Badge>
+              );
+            },
           },
           {
             accessorKey: "seksi",
@@ -1442,6 +1464,7 @@ export default function Master({
                 filterProgramId !== "all" ||
                 filterKegiatanId !== "all" ||
                 filterBidangId !== "all" ||
+                filterSumberDana !== "all" ||
                 search) && (
                 <Button
                   variant="ghost"
@@ -1451,6 +1474,7 @@ export default function Master({
                     setFilterProgramId("all");
                     setFilterKegiatanId("all");
                     setFilterBidangId("all");
+                    setFilterSumberDana("all");
                     setSearch("");
                     setPage(1);
                   }}
@@ -1465,7 +1489,7 @@ export default function Master({
               </span>
             </div>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
             <div>
               <Label className="text-[11px] font-medium text-muted-foreground mb-1.5 flex items-center gap-1">
                 <Calendar className="size-3.5 text-muted-foreground" />
@@ -1532,6 +1556,31 @@ export default function Master({
                 allLabel="Semua Kegiatan"
                 searchPlaceholder="Cari kegiatan..."
                 emptyText="Kegiatan tidak ditemukan."
+                className="h-9 text-xs"
+              />
+            </div>
+            <div>
+              <Label className="text-[11px] font-medium text-muted-foreground mb-1.5 flex items-center gap-1">
+                <Layers3 className="size-3.5 text-muted-foreground" />
+                <span>Sumber Dana</span>
+              </Label>
+              <SearchableCombobox
+                id="filter-sumber-dana-sub"
+                value={filterSumberDana}
+                onValueChange={(val) => {
+                  setFilterSumberDana(val);
+                  setPage(1);
+                }}
+                items={[
+                  { id: "BOK", label: "BOK" },
+                  { id: "PAD", label: "PAD" },
+                  { id: "JKN", label: "JKN" },
+                  { id: "Sumber Dana Lainnya", label: "Sumber Dana Lainnya" },
+                ]}
+                placeholder="Semua Sumber Dana"
+                allLabel="Semua Sumber Dana"
+                searchPlaceholder="Cari sumber dana..."
+                emptyText="Sumber dana tidak ditemukan."
                 className="h-9 text-xs"
               />
             </div>
