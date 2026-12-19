@@ -50,6 +50,7 @@ const config = {
       kegiatanId: text,
       kodeSubKegiatan: text,
       namaSubKegiatan: text,
+      sumberDana: opt,
       seksiIds: z.array(text).optional(),
     }),
   },
@@ -109,6 +110,21 @@ export class MasterService {
     private db: PrismaService,
     private egov: EgovService,
   ) {}
+  private programWhereForBidang(bidangId: string) {
+    return {
+      OR: [
+        { bidangId },
+        {
+          kegiatan: {
+            some: {
+              OR: [{ bidangId }, { bidangs: { some: { bidangId } } }],
+            },
+          },
+        },
+      ],
+    };
+  }
+
   private async context(kind: string, u: Actor) {
     const c = config[kind as MasterKind];
     if (!c) throw new NotFoundException();
@@ -126,7 +142,7 @@ export class MasterService {
       if (!u.bidangId) throw new ForbiddenException("Bidang belum ditetapkan.");
       where =
         kind === "program"
-          ? {}
+          ? this.programWhereForBidang(u.bidangId)
           : kind === "kegiatan"
             ? {
                 OR: [
@@ -180,6 +196,7 @@ export class MasterService {
       bidangId?: string;
       tahun?: string;
       kegiatanId?: string;
+      sumberDana?: string;
     },
   ) {
     const { c, where, model } = await this.context(kind, u);
@@ -250,12 +267,36 @@ export class MasterService {
       if (kind === "sub_kegiatan") where.kegiatanId = q.kegiatanId;
       else if (kind === "indikator") where.subKegiatan = { ...where.subKegiatan, kegiatanId: q.kegiatanId };
     }
+    if (kind === "sub_kegiatan" && q.sumberDana && q.sumberDana !== "all") {
+      if (q.sumberDana === "Sumber Dana Lainnya") {
+        where.AND = [
+          ...(where.AND || []),
+          {
+            OR: [
+              { sumberDana: "Sumber Dana Lainnya" },
+              {
+                AND: [
+                  { sumberDana: { not: null } },
+                  { sumberDana: { notIn: ["BOK", "PAD", "JKN"] } },
+                ],
+              },
+            ],
+          },
+        ];
+      } else {
+        where.sumberDana = q.sumberDana;
+      }
+    }
     if (q.bidangId && q.bidangId !== "all") {
       if (kind === "kegiatan") {
-        where.OR = [
-          { bidangId: q.bidangId },
-          { bidangs: { some: { bidangId: q.bidangId } } },
-        ];
+        const bidangFilter = {
+          OR: [
+            { bidangId: q.bidangId },
+            { bidangs: { some: { bidangId: q.bidangId } } },
+            { program: { bidangId: q.bidangId } },
+          ],
+        };
+        where.AND = [...(where.AND || []), bidangFilter];
       } else if (kind === "sub_kegiatan") {
         where.kegiatan = {
           ...where.kegiatan,
@@ -270,7 +311,9 @@ export class MasterService {
           { subKegiatan: { kegiatan: { OR: [{ bidangId: q.bidangId }, { bidangs: { some: { bidangId: q.bidangId } } }] } } },
         ];
       } else if (kind === "seksi") where.bidangId = q.bidangId;
-      else if (kind === "program") where.bidangId = q.bidangId;
+      else if (kind === "program") {
+        where.AND = [...(where.AND || []), this.programWhereForBidang(q.bidangId)];
+      }
     }
     const [data, total] = await Promise.all([
       model.findMany({
@@ -974,7 +1017,22 @@ export class MasterService {
         ? this.db.kecamatan.findMany()
         : [],
       ["ADMIN_DINKES", "AKUN_BIDANG", "AKUN_SEKSI"].includes(u.role)
-        ? this.db.program.findMany()
+        ? this.db.program.findMany({
+            where: bidang
+              ? this.programWhereForBidang(bidang)
+              : u.role === "AKUN_SEKSI" && u.seksiId
+                ? {
+                    kegiatan: {
+                      some: {
+                        OR: [
+                          { subKegiatan: { some: { seksi: { some: { seksiId: u.seksiId } } } } },
+                          ...(u.bidangId ? [{ bidangId: u.bidangId }, { bidangs: { some: { bidangId: u.bidangId } } }] : []),
+                        ],
+                      },
+                    },
+                  }
+                : {},
+          })
         : [],
       ["ADMIN_DINKES", "AKUN_BIDANG", "AKUN_SEKSI"].includes(u.role)
         ? this.db.kegiatan.findMany({

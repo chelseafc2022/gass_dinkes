@@ -66,6 +66,7 @@ model SubKegiatan {
   kegiatanId        String
   kodeSubKegiatan   String
   namaSubKegiatan   String
+  sumberDana        String?
   kegiatan          Kegiatan           @relation(fields: [kegiatanId], references: [id], onDelete: Restrict)
   seksi             SubKegiatanSeksi[]
   indikator         Indikator[]
