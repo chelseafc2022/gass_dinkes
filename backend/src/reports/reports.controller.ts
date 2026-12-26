@@ -78,6 +78,24 @@ export class ReportsController {
   ) {
     return this.service.remove("keuangan", id, u);
   }
+  @Menu("capaian_kinerja")
+  @Delete("capaian/kinerja/:id/bulan/:bulan")
+  deleteMonthK(
+    @CurrentUser() u: Actor,
+    @Param("id") id: string,
+    @Param("bulan") bulan: string,
+  ) {
+    return this.service.removeMonth("kinerja", id, bulan, u);
+  }
+  @Menu("capaian_keuangan")
+  @Delete("capaian/keuangan/:id/bulan/:bulan")
+  deleteMonthF(
+    @CurrentUser() u: Actor,
+    @Param("id") id: string,
+    @Param("bulan") bulan: string,
+  ) {
+    return this.service.removeMonth("keuangan", id, bulan, u);
+  }
   @Menu("dashboard") @Get("dashboard") dashboard(
     @CurrentUser() u: Actor,
     @Query() q: any,

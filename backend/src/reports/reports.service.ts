@@ -39,6 +39,10 @@ const monthlyInclude = {
   orderBy: { bulan: "asc" as const },
   include: { verifiedBy: { select: { id: true, name: true } } },
 };
+const monthlyLeanSelect = {
+  orderBy: { bulan: "asc" as const },
+  select: { bulan: true, isValidated: true },
+};
 @Injectable()
 export class ReportsService {
   constructor(
@@ -104,12 +108,18 @@ export class ReportsService {
     };
   }
   async periods(u: Actor, year: number, db: any = this.db) {
-    const settings = (await db.pengaturanSistem.findUnique({
-      where: { id: "default" },
-    })) ?? { batasTanggalInput: 5, isOtomatisAktif: false };
-    const overrides = await db.periodeOverride.findMany({
-      where: { tahun: year },
-    });
+    const [settingsRow, overrides] = await Promise.all([
+      db.pengaturanSistem.findUnique({
+        where: { id: "default" },
+      }),
+      db.periodeOverride.findMany({
+        where: { tahun: year },
+      }),
+    ]);
+    const settings = settingsRow ?? {
+      batasTanggalInput: 5,
+      isOtomatisAktif: false,
+    };
     return {
       settings,
       months: MONTHS.map((key, i) => ({
@@ -128,8 +138,16 @@ export class ReportsService {
       })),
     };
   }
-  async list(kind: "kinerja" | "keuangan", u: Actor, q: Filter) {
+  async list(
+    kind: "kinerja" | "keuangan",
+    u: Actor,
+    q: Filter,
+    opts?: { includePeriods?: boolean; lean?: boolean },
+  ) {
     const faskesId = facilityScope(u, q.faskesId);
+    const includePeriods = opts?.includePeriods !== false;
+    const lean = opts?.lean === true;
+    const monthly = lean ? monthlyLeanSelect : monthlyInclude;
     const where = {
       tahun: q.tahun,
       ...(faskesId ? { faskesId } : {}),
@@ -137,13 +155,13 @@ export class ReportsService {
         ? { indikator: this.indicatorWhere(u, q) }
         : { subKegiatan: this.subWhere(u, q) }),
     };
-    const rows: any[] =
+    const [rows, rules, available, periodData] = await Promise.all([
       kind === "kinerja"
-        ? await this.db.capaianKinerja.findMany({
+        ? this.db.capaianKinerja.findMany({
             where,
             include: {
               faskes: true,
-              verifikasiBulanan: monthlyInclude,
+              verifikasiBulanan: monthly as any,
               indikator: {
                 include: {
                   satuan: true,
@@ -159,38 +177,39 @@ export class ReportsService {
               { faskes: { namaFaskes: "asc" } },
             ],
           })
-        : await this.db.capaianKeuangan.findMany({
+        : this.db.capaianKeuangan.findMany({
             where,
             include: {
               faskes: true,
-              verifikasiBulanan: monthlyInclude,
+              verifikasiBulanan: monthly as any,
               subKegiatan: {
                 include: { kegiatan: { include: { program: true } } },
               },
             },
             orderBy: { updatedAt: "desc" },
-          });
-    const rules = kind === "kinerja" ? await this.thresholds.rules() : [];
-    const threshold = rules.find((rule) => rule.triwulan === scoringQuarter(q));
-    // Lists are already scoped to the responsible bidang via indicatorWhere/subWhere.
-    const data = rows.map((r) => ({
-      ...this.summarize(r, kind, q, threshold),
-      canVerify: ["ADMIN_DINKES", "AKUN_BIDANG", "AKUN_SEKSI"].includes(u.role),
-    }));
-    const available =
+          }),
+      kind === "kinerja" ? this.thresholds.rules() : Promise.resolve([]),
       kind === "kinerja"
-        ? await this.db.indikator.findMany({
+        ? this.db.indikator.findMany({
             where: this.indicatorWhere(u, q),
             include: { satuan: true, subKegiatan: true },
             orderBy: { subKegiatan: { kodeSubKegiatan: "asc" } },
           })
-        : await this.db.subKegiatan.findMany({
+        : this.db.subKegiatan.findMany({
             where: this.subWhere(u, q),
             include: {
               kegiatan: true,
               indikator: { select: { kategoriIndikator: true } },
             },
-          });
+          }),
+      includePeriods ? this.periods(u, q.tahun) : Promise.resolve(null),
+    ]);
+    const threshold = rules.find((rule) => rule.triwulan === scoringQuarter(q));
+    // Lists are already scoped to the responsible bidang via indicatorWhere/subWhere.
+    const data = (rows as any[]).map((r) => ({
+      ...this.summarize(r, kind, q, threshold),
+      canVerify: ["ADMIN_DINKES", "AKUN_BIDANG", "AKUN_SEKSI"].includes(u.role),
+    }));
     return {
       data: q.search
         ? data.filter((r) =>
@@ -207,7 +226,7 @@ export class ReportsService {
             cumulativeThrough: q.bulan ?? scoringQuarter(q) * 3,
           }
         : {}),
-      ...(await this.periods(u, q.tahun)),
+      ...(periodData ?? {}),
     };
   }
   private selectedMonths(q: Filter, cumulative = false) {
@@ -632,39 +651,115 @@ export class ReportsService {
       return { ok: true };
     });
   }
-  async dashboard(u: Actor, q: Filter) {
-    const [k, f] = await Promise.all([
-      this.list("kinerja", u, q),
-      this.list("keuangan", u, q),
-    ]);
-    const facilities = await this.db.faskes.findMany({
-      where: {
-        ...(facilityScope(u, q.faskesId)
-          ? { id: facilityScope(u, q.faskesId) }
-          : {}),
-        NOT: [
-          {
-            namaFaskes: {
-              contains: "BLUD RSU KONAWE SELATAN",
-              mode: "insensitive",
-            },
+  async removeMonth(
+    kind: "kinerja" | "keuangan",
+    id: string,
+    bulanParam: string,
+    u: Actor,
+  ) {
+    if (u.role !== "ADMIN_DINKES")
+      throw new ForbiddenException(
+        "Penghapusan data bulanan hanya oleh Admin Dinkes.",
+      );
+    const bulan = z.coerce.number().int().min(1).max(12).parse(bulanParam);
+    const model = kind === "kinerja" ? "capaianKinerja" : "capaianKeuangan";
+    const monthlyModel =
+      kind === "kinerja"
+        ? "verifikasiKinerjaBulanan"
+        : "verifikasiKeuanganBulanan";
+    const monthKey = MONTHS[bulan - 1];
+    return this.db.$transaction(
+      async (tx) => {
+        const before = await (tx as any)[model].findUnique({
+          where: { id },
+          include: { verifikasiBulanan: true },
+        });
+        if (!before)
+          throw new NotFoundException("Data laporan tidak ditemukan.");
+        const targetMonth = before.verifikasiBulanan.find(
+          (m: any) => m.bulan === bulan,
+        );
+        if (targetMonth?.isValidated)
+          throw new ForbiddenException(
+            "Data bulan ini sudah diverifikasi. Batalkan verifikasi terlebih dahulu sebelum menghapus.",
+          );
+        const remaining = before.verifikasiBulanan.filter(
+          (m: any) => m.bulan !== bulan,
+        );
+        const allVerified =
+          remaining.length > 0 &&
+          remaining.every((m: any) => m.isValidated);
+        await (tx as any)[monthlyModel].deleteMany({
+          where: { capaianId: id, bulan },
+        });
+        await (tx as any)[model].update({
+          where: { id },
+          data: { [monthKey]: 0, isValidated: allVerified },
+        });
+        await tx.auditLog.create({
+          data: {
+            userId: u.id,
+            action: "DELETE_MONTH",
+            entity: model,
+            entityId: id,
+            details: JSON.stringify({
+              tahun: before.tahun,
+              bulan,
+              previousValue: Number(before[monthKey] ?? 0),
+              hadDraft: !!targetMonth,
+            }),
           },
-          {
-            namaFaskes: {
-              contains: "RUMAH SAKIT",
-              mode: "insensitive",
-            },
-          },
-          {
-            namaFaskes: {
-              contains: "RSUD",
-              mode: "insensitive",
-            },
-          },
-        ],
+        });
+        return { ok: true, bulan };
       },
-      select: { id: true, namaFaskes: true },
-    });
+      { isolationLevel: "Serializable" },
+    );
+  }
+  async dashboard(u: Actor, q: Filter) {
+    const [k, f, facilities] = await Promise.all([
+      this.list("kinerja", u, q, { includePeriods: false, lean: true }),
+      this.list("keuangan", u, q, { includePeriods: false, lean: true }),
+      this.db.faskes.findMany({
+        where: {
+          ...(facilityScope(u, q.faskesId)
+            ? { id: facilityScope(u, q.faskesId) }
+            : {}),
+          NOT: [
+            {
+              namaFaskes: {
+                contains: "BLUD RSU KONAWE SELATAN",
+                mode: "insensitive",
+              },
+            },
+            {
+              namaFaskes: {
+                contains: "RUMAH SAKIT",
+                mode: "insensitive",
+              },
+            },
+            {
+              namaFaskes: {
+                contains: "RSUD",
+                mode: "insensitive",
+              },
+            },
+            {
+              namaFaskes: {
+                contains: "DINAS KESEHATAN",
+                mode: "insensitive",
+              },
+            },
+            {
+              namaFaskes: {
+                contains: "INDUK",
+                mode: "insensitive",
+              },
+            },
+          ],
+        },
+        select: { id: true, namaFaskes: true },
+      }),
+    ]);
     const indicators = k.available.map((ind: any) => {
       const rows = k.data.filter((r) => r.indikatorId === ind.id);
       const target = rows.reduce((s, r) => s + r.target, 0),
