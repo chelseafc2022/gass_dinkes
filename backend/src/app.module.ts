@@ -16,6 +16,8 @@ import { ReportsService } from "./reports/reports.service";
 import { AdminController } from "./admin/admin.controller";
 import { ManualBookController } from "./admin/manual-book.controller";
 import { NotificationsService } from "./notifications/notifications.service";
+import { LaunchController } from "./launch/launch.controller";
+import { LaunchService } from "./launch/launch.service";
 @Controller("health")
 class HealthController {
   @Public() @Get() health() {
@@ -35,6 +37,7 @@ class HealthController {
     ReportsController,
     AdminController,
     ManualBookController,
+    LaunchController,
   ],
   providers: [
     PrismaService,
@@ -44,6 +47,7 @@ class HealthController {
     ThresholdService,
     ReportsService,
     NotificationsService,
+    LaunchService,
     { provide: APP_GUARD, useClass: ThrottlerGuard },
     { provide: APP_GUARD, useClass: AccessGuard },
   ],
