@@ -91,6 +91,8 @@ function InlineCell({
   variant,
   title,
   onSave,
+  onClear,
+  onVerifiedEditAttempt,
   className = "",
   placeholder = "0",
   max = 999999999,
@@ -104,6 +106,8 @@ function InlineCell({
   variant?: "target";
   title?: string;
   onSave: (val: number) => Promise<void> | void;
+  onClear?: () => Promise<void> | void;
+  onVerifiedEditAttempt?: () => void;
   className?: string;
   placeholder?: string;
   max?: number;
@@ -120,6 +124,11 @@ function InlineCell({
 
   const commit = async () => {
     if (val.trim() === "") {
+      if (hasValue && onClear) {
+        setVal(hasValue ? String(value ?? 0) : "");
+        await onClear();
+        return;
+      }
       setVal(hasValue ? String(value ?? 0) : "");
       return;
     }
@@ -164,6 +173,21 @@ function InlineCell({
       >
         {hasValue ? (isCurrency ? rupiah(value ?? 0) : value ?? 0) : "—"}
       </span>
+    );
+  }
+
+  if (onVerifiedEditAttempt && status === "verified") {
+    return (
+      <button
+        type="button"
+        aria-label={label}
+        onClick={onVerifiedEditAttempt}
+        className={`w-full h-6 text-center text-[10.5px] font-mono tracking-tight font-semibold rounded transition-all select-none px-0.5
+          border shadow-2xs flex items-center justify-center cursor-pointer ${statusBorderAndBg} hover:border-emerald-600/70 focus:border-emerald-600 focus:ring-1 focus:ring-emerald-500/40 focus:outline-none ${className}`}
+        title={title || "Data sudah diverifikasi. Klik untuk melihat peringatan."}
+      >
+        {hasValue ? (isCurrency ? rupiah(value ?? 0) : value ?? 0) : "—"}
+      </button>
     );
   }
 
@@ -252,6 +276,8 @@ export default function Capaian({
     [category, setCategory] = useState(""),
     [form, setForm] = useState<any>(null),
     [deleting, setDeleting] = useState<any>(null),
+    [deletingMonth, setDeletingMonth] = useState<{ row: any; bulan: number; value: number } | null>(null),
+    [verifiedAlert, setVerifiedAlert] = useState<{ row: any; bulan: number; value: number } | null>(null),
     [confirmDuplicate, setConfirmDuplicate] = useState(false),
     [sheetRow, setSheetRow] = useState<any>(null),
     [hideExisting, setHideExisting] = useState(false),
@@ -430,6 +456,16 @@ export default function Capaian({
       changed();
       setDeleting(null);
       toast.success("Laporan dihapus.");
+    },
+    onError: (e) => toast.error(e.message),
+  });
+  const removeMonth = useMutation({
+    mutationFn: (vars: { id: string; bulan: number }) =>
+      api(`/capaian/${kind}/${vars.id}/bulan/${vars.bulan}`, { method: "DELETE" }),
+    onSuccess: () => {
+      changed();
+      setDeletingMonth(null);
+      toast.success("Data draf bulan berhasil dihapus.");
     },
     onError: (e) => toast.error(e.message),
   });
@@ -767,6 +803,26 @@ export default function Capaian({
                             placeholder="—"
                             disabled={cellDisabled}
                             max={money ? 100000000000000 : 999}
+                            onVerifiedEditAttempt={
+                              canReview && verified
+                                ? () =>
+                                    setVerifiedAlert({
+                                      row: r,
+                                      bulan: i + 1,
+                                      value: Number(r[key] ?? 0),
+                                    })
+                                : undefined
+                            }
+                            onClear={
+                              user?.role === "ADMIN_DINKES" && monthly && !verified
+                                ? () =>
+                                    setDeletingMonth({
+                                      row: r,
+                                      bulan: i + 1,
+                                      value: Number(r[key] ?? 0),
+                                    })
+                                : undefined
+                            }
                             onSave={(val) =>
                               saveInline({
                                 entityId: r.indikatorId ?? r.subKegiatanId,
@@ -1222,6 +1278,78 @@ export default function Capaian({
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      <Dialog open={!!deletingMonth} onOpenChange={(v) => !v && setDeletingMonth(null)}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <AlertTriangle className="size-4 text-destructive shrink-0" />
+              Hapus draf bulan {deletingMonth ? monthNames[deletingMonth.bulan - 1] : ""}?
+            </DialogTitle>
+            <DialogDescription>
+              Nilai <strong>{deletingMonth ? fmt(deletingMonth.value) : ""}</strong> untuk{" "}
+              <strong>{deletingMonth?.row?.label}</strong> ({deletingMonth?.row?.faskes?.namaFaskes})
+              akan dikosongkan dan status drafnya dihapus. Tindakan ini dicatat dalam audit.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDeletingMonth(null)}>
+              Batal
+            </Button>
+            <Button
+              variant="destructive"
+              disabled={removeMonth.isPending}
+              onClick={() =>
+                deletingMonth &&
+                removeMonth.mutate({
+                  id: deletingMonth.row.id,
+                  bulan: deletingMonth.bulan,
+                })
+              }
+            >
+              Hapus bulan ini
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      <Dialog open={!!verifiedAlert} onOpenChange={(v) => !v && setVerifiedAlert(null)}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-amber-700 dark:text-amber-400">
+              <AlertTriangle className="size-4 shrink-0" />
+              Data sudah diverifikasi
+            </DialogTitle>
+            <DialogDescription>
+              Realisasi bulan{" "}
+              <strong>{verifiedAlert ? monthNames[verifiedAlert.bulan - 1] : ""}</strong>{" "}
+              (<strong>{verifiedAlert ? fmt(verifiedAlert.value) : ""}</strong>) untuk{" "}
+              <strong>{verifiedAlert?.row?.label}</strong> di{" "}
+              <strong>{verifiedAlert?.row?.faskes?.namaFaskes}</strong> sudah diverifikasi sah
+              sehingga tidak dapat langsung diedit dari tabel.
+              <br />
+              <br />
+              Jika perlu mengubah atau menghapus angka ini, silakan buka panel verifikasi dan
+              <strong> batalkan verifikasi</strong> bulan tersebut terlebih dahulu.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setVerifiedAlert(null)}>
+              Tutup
+            </Button>
+            {verifiedAlert && (
+              <Button
+                className="bg-[#00796B] hover:bg-[#00796B]/90 text-white"
+                onClick={() => {
+                  const row = verifiedAlert.row;
+                  setVerifiedAlert(null);
+                  setSheetRow(row);
+                }}
+              >
+                Buka panel verifikasi
+              </Button>
+            )}
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
       <Dialog open={confirmDuplicate} onOpenChange={setConfirmDuplicate}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
@@ -1357,7 +1485,7 @@ export default function Capaian({
                       {unverifiedCount > 0 ? (
                         <Button
                           size="sm"
-                          className="h-7 px-3 text-xs gap-1.5 font-medium bg-[#064E3B] hover:bg-[#064E3B]/90 text-white shadow-sm"
+                          className="h-7 px-3 text-xs gap-1.5 font-medium bg-[#00796B] hover:bg-[#00796B]/90 text-white shadow-sm"
                           disabled={verifyAll.isPending}
                           onClick={() =>
                             verifyAll.mutate({ row: activeSheetRow, validated: true })
@@ -1439,17 +1567,38 @@ export default function Capaian({
                         </div>
 
                         <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
-                          {!readOnly && user?.role === "OPERATOR_PUSKESMAS" && isOpen && !verified && (
+                          {!readOnly &&
+                            !verified &&
+                            ((user?.role === "OPERATOR_PUSKESMAS" && isOpen) ||
+                              (user?.role === "ADMIN_DINKES" && isOpen)) && (
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                className="h-7 text-xs"
+                                onClick={() => {
+                                  setSheetRow(null);
+                                  open(activeSheetRow, i + 1);
+                                }}
+                              >
+                                {monthly ? "Edit" : "Input"}
+                              </Button>
+                            )}
+                          {user?.role === "ADMIN_DINKES" && monthly && !verified && (
                             <Button
                               variant="outline"
                               size="sm"
-                              className="h-7 text-xs"
-                              onClick={() => {
-                                setSheetRow(null);
-                                open(activeSheetRow, i + 1);
-                              }}
+                              className="h-7 px-2 text-xs text-destructive hover:text-destructive hover:bg-destructive/10 border-destructive/30"
+                              aria-label={`Hapus draf ${m}`}
+                              title={`Hapus draf bulan ${m}`}
+                              onClick={() =>
+                                setDeletingMonth({
+                                  row: activeSheetRow,
+                                  bulan: i + 1,
+                                  value: Number(val ?? 0),
+                                })
+                              }
                             >
-                              Input / Koreksi
+                              <Trash2 className="size-3 shrink-0" />
                             </Button>
                           )}
                           {activeSheetRow.canVerify && monthly && (
@@ -1457,7 +1606,7 @@ export default function Capaian({
                               variant={verified ? "secondary" : "default"}
                               size="sm"
                               className={`h-7 px-2.5 text-xs gap-1 font-medium ${
-                                !verified ? "bg-[#064E3B] hover:bg-[#064E3B]/90 text-white" : ""
+                                !verified ? "bg-[#00796B] hover:bg-[#00796B]/90 text-white" : ""
                               }`}
                               disabled={verify.isPending}
                               aria-label={`${verified ? "Batalkan" : "Verifikasi"} ${m} di panel`}
@@ -1488,7 +1637,7 @@ export default function Capaian({
                   {activeSheetRow.canVerify && unverifiedCount > 0 && (
                     <Button
                       size="sm"
-                      className="h-8 px-3.5 text-xs gap-1.5 font-medium bg-[#064E3B] hover:bg-[#064E3B]/90 text-white shadow-sm"
+                      className="h-8 px-3.5 text-xs gap-1.5 font-medium bg-[#00796B] hover:bg-[#00796B]/90 text-white shadow-sm"
                       disabled={verifyAll.isPending}
                       onClick={() =>
                         verifyAll.mutate({ row: activeSheetRow, validated: true })

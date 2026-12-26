@@ -220,8 +220,8 @@ export default function LoginPage() {
             <Image
               src="/branding/logo-gass.webp"
               alt="GASS — Gerak Aksi Sehat Setara"
-              width={1312}
-              height={1199}
+              width={1600}
+              height={694}
               className="gass-main-logo"
               priority
             />
@@ -240,10 +240,10 @@ export default function LoginPage() {
           preserveAspectRatio="none"
           aria-hidden="true"
         >
-          <path d="M0 120C170 55 272 180 447 119C616 60 725 35 1000 112V190H0Z" fill="#D1FAE5" fillOpacity=".62" />
-          <path d="M0 148C181 88 305 205 497 137C680 73 823 85 1000 134V190H0Z" fill="#10B981" fillOpacity=".38" />
-          <path d="M0 171C201 114 328 215 526 158C710 106 841 124 1000 151V190H0Z" fill="#064E3B" fillOpacity=".96" />
-          <path d="M284 179C430 128 552 193 702 160C787 141 884 140 1000 167V190H277Z" fill="#DB2777" fillOpacity=".88" />
+          <path d="M0 120C170 55 272 180 447 119C616 60 725 35 1000 112V190H0Z" fill="#B2DFDB" fillOpacity=".68" />
+          <path d="M0 148C181 88 305 205 497 137C680 73 823 85 1000 134V190H0Z" fill="#00A896" fillOpacity=".42" />
+          <path d="M0 171C201 114 328 215 526 158C710 106 841 124 1000 151V190H0Z" fill="#00796B" fillOpacity=".96" />
+          <path d="M284 179C430 128 552 193 702 160C787 141 884 140 1000 167V190H277Z" fill="#EAB308" fillOpacity=".86" />
         </svg>
       </section>
 
@@ -252,8 +252,8 @@ export default function LoginPage() {
           <Image
             src="/branding/logo-gass.webp"
             alt="GASS — Gerak Aksi Sehat Setara"
-            width={1312}
-            height={1199}
+            width={1600}
+            height={694}
             priority
           />
         </div>
@@ -264,7 +264,7 @@ export default function LoginPage() {
           <div className="gass-heading">
             <span className="gass-kicker">Portal Monitoring Kesehatan</span>
             <h1>Selamat Datang</h1>
-            <p>Masuk untuk mengakses sistem GASS</p>
+            <p>Masuk untuk mengakses SI - GASS</p>
           </div>
 
           <LoginForm />
@@ -280,7 +280,7 @@ export default function LoginPage() {
           <div className="gass-setara-brand">
             <Link href="/#profil" className="gass-profile-link">
               <ArrowLeft aria-hidden="true" />
-              Profil GASS
+              Profil SI-GASS
             </Link>
             <Image
               src="/branding/new_logo_Setara.webp"

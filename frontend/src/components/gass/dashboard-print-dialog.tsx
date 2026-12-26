@@ -178,7 +178,7 @@ export function DashboardPrintDialog({
 
               <div className="shrink-0 w-20 h-20 relative flex items-center justify-center">
                 <Image
-                  src="/branding/logo-gass.webp"
+                  src="/branding/logo-gass-icon.webp"
                   alt="Logo GASS Konawe Selatan"
                   width={80}
                   height={80}
@@ -211,13 +211,13 @@ export function DashboardPrintDialog({
             {/* 1. RINGKASAN EKSEKUTIF */}
             <div className="mb-6">
               <h3 className="font-bold text-xs text-slate-900 uppercase tracking-wide mb-2 flex items-center gap-2">
-                <span className="size-2 rounded-full bg-emerald-800 inline-block" />
+                <span className="size-2 rounded-full bg-[#00796B] inline-block" />
                 I. Ringkasan Kinerja & Keuangan
               </h3>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 border border-slate-300 rounded-lg p-3 bg-slate-50 print:bg-white">
                 <div className="border-r border-slate-200 pr-2">
                   <p className="text-[9.5px] text-slate-500 uppercase font-semibold">Rata-rata SPM</p>
-                  <p className="text-sm font-bold text-emerald-800 mt-0.5">
+                  <p className="text-sm font-bold text-[#00796B] mt-0.5">
                     {percent(d.summary?.capaian || 0)}%
                   </p>
                   <p className="text-[9px] text-slate-500">12 Indikator Layanan</p>

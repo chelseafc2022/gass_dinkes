@@ -27,9 +27,9 @@ export async function exportDashboardToXlsx({
   const round2 = (num: number) => Math.round((num || 0) * 100) / 100;
 
   // Header styles
-  const headerBg = "#064E3B"; // Deep Emerald
-  const tealBg = "#0F766E"; // Deep Teal
-  const darkTealBg = "#134E4A"; // Dark Teal
+  const headerBg = "#0B4EA2"; // Royal Blue
+  const tealBg = "#0284C7"; // Azure Blue
+  const darkTealBg = "#0F2942"; // Deep Navy
 
   const thStyle = (bg = headerBg) => ({
     fontWeight: "bold" as const,
@@ -59,7 +59,7 @@ export async function exportDashboardToXlsx({
         value: "PEMERINTAH KABUPATEN KONAWE SELATAN — DINAS KESEHATAN",
         fontWeight: "bold",
         fontSize: 12,
-        color: "#064E3B",
+        color: "#0B4EA2",
       },
     ],
     [
@@ -67,7 +67,7 @@ export async function exportDashboardToXlsx({
         value: "LAPORAN MONITORING & EVALUASI CAPAIAN KINERJA KESEHATAN (GASS)",
         fontWeight: "bold",
         fontSize: 14,
-        color: "#0F766E",
+        color: "#0284C7",
       },
     ],
     [
@@ -80,16 +80,16 @@ export async function exportDashboardToXlsx({
     [], // empty row
     // Blok KPI Ringkasan
     [
-      { value: "RINGKASAN EKSEKUTIF", fontWeight: "bold", backgroundColor: "#D1FAE5", color: "#064E3B" },
-      { value: "", backgroundColor: "#D1FAE5" },
+      { value: "RINGKASAN EKSEKUTIF", fontWeight: "bold", backgroundColor: "#E0F2FE", color: "#0B4EA2" },
+      { value: "", backgroundColor: "#E0F2FE" },
     ],
     [
       { value: "Rata-rata Capaian SPM", fontWeight: "bold" },
-      { type: Number, value: round2(summary.capaian), format: "0.00\"%\"", fontWeight: "bold", color: "#064E3B" },
+      { type: Number, value: round2(summary.capaian), format: "0.00\"%\"", fontWeight: "bold", color: "#0B4EA2" },
     ],
     [
       { value: "Persentase Serapan Keuangan", fontWeight: "bold" },
-      { type: Number, value: round2(summary.serapan), format: "0.00\"%\"", fontWeight: "bold", color: "#0F766E" },
+      { type: Number, value: round2(summary.serapan), format: "0.00\"%\"", fontWeight: "bold", color: "#0284C7" },
     ],
     [
       { value: "Pagu Anggaran Kesehatan", fontWeight: "bold" },
@@ -158,7 +158,7 @@ export async function exportDashboardToXlsx({
         value: "PERINGKAT & CAPAIAN 12 INDIKATOR SPM PER FASILITAS KESEHATAN",
         fontWeight: "bold",
         fontSize: 13,
-        color: "#0F766E",
+        color: "#0284C7",
       },
     ],
     [
@@ -234,7 +234,7 @@ export async function exportDashboardToXlsx({
         value: "LAPORAN SERAPAN ANGGARAN PROGRAM KESEHATAN",
         fontWeight: "bold",
         fontSize: 13,
-        color: "#134E4A",
+        color: "#0F2942",
       },
     ],
     [
@@ -292,7 +292,7 @@ export async function exportDashboardToXlsx({
       type: Number,
       value: round2(summary.serapan),
       format: "0.00\"%\"",
-      color: "#0F766E",
+      color: "#0284C7",
     },
   ]);
 

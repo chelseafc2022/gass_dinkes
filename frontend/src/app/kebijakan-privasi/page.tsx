@@ -9,13 +9,13 @@ export const metadata: Metadata = {
 
 export default function KebijakanPrivasiPage() {
   return (
-    <main className="min-h-screen bg-[#F4FBF8] text-[#134E4A] py-10 px-4 sm:px-6">
+    <main className="min-h-screen bg-[#F4F9FD] text-[#0F2942] py-10 px-4 sm:px-6">
       <div className="mx-auto max-w-3xl rounded-2xl border border-[#E2E8F0] bg-white p-6 sm:p-10 shadow-sm space-y-6">
         <header className="border-b border-[#E2E8F0] pb-6 space-y-2">
-          <p className="text-xs font-bold uppercase tracking-wider text-[#0F766E]">
+          <p className="text-xs font-bold uppercase tracking-wider text-[#0284C7]">
             Dinas Kesehatan Kabupaten Konawe Selatan
           </p>
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#064E3B]">
+          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0B4EA2]">
             Kebijakan Privasi — GASS KONSEL
           </h1>
           <p className="text-sm text-[#64748B]">
@@ -26,7 +26,7 @@ export default function KebijakanPrivasiPage() {
         </header>
 
         <section className="space-y-2 text-sm leading-relaxed">
-          <h2 className="text-base font-bold text-[#064E3B]">1. Pendahuluan</h2>
+          <h2 className="text-base font-bold text-[#0B4EA2]">1. Pendahuluan</h2>
           <p>
             Kebijakan Privasi ini menjelaskan bagaimana aplikasi{" "}
             <strong>GASS KONSEL</strong> yang dikelola oleh{" "}
@@ -37,7 +37,7 @@ export default function KebijakanPrivasiPage() {
         </section>
 
         <section className="space-y-2 text-sm leading-relaxed">
-          <h2 className="text-base font-bold text-[#064E3B]">
+          <h2 className="text-base font-bold text-[#0B4EA2]">
             2. Data yang Dikumpulkan dan Digunakan
           </h2>
           <ul className="list-disc pl-5 space-y-1.5">
@@ -70,7 +70,7 @@ export default function KebijakanPrivasiPage() {
         </section>
 
         <section className="space-y-2 text-sm leading-relaxed">
-          <h2 className="text-base font-bold text-[#064E3B]">
+          <h2 className="text-base font-bold text-[#0B4EA2]">
             3. Pembagian Data kepada Pihak Lain
           </h2>
           <p>
@@ -83,7 +83,7 @@ export default function KebijakanPrivasiPage() {
         </section>
 
         <section className="space-y-2 text-sm leading-relaxed">
-          <h2 className="text-base font-bold text-[#064E3B]">
+          <h2 className="text-base font-bold text-[#0B4EA2]">
             4. Keamanan dan Retensi Data
           </h2>
           <p>
@@ -96,7 +96,7 @@ export default function KebijakanPrivasiPage() {
         </section>
 
         <section className="space-y-2 text-sm leading-relaxed">
-          <h2 className="text-base font-bold text-[#064E3B]">
+          <h2 className="text-base font-bold text-[#0B4EA2]">
             5. Privasi Anak-Anak
           </h2>
           <p>
@@ -107,7 +107,7 @@ export default function KebijakanPrivasiPage() {
         </section>
 
         <section className="space-y-2 text-sm leading-relaxed">
-          <h2 className="text-base font-bold text-[#064E3B]">
+          <h2 className="text-base font-bold text-[#0B4EA2]">
             6. Permintaan Koreksi, Penonaktifan Akun, dan Kontak
           </h2>
           <p>
@@ -125,7 +125,7 @@ export default function KebijakanPrivasiPage() {
           </span>
           <Link
             href="/"
-            className="font-semibold text-[#0F766E] hover:underline"
+            className="font-semibold text-[#0284C7] hover:underline"
           >
             Kembali ke Beranda GASS
           </Link>

@@ -71,18 +71,18 @@ function SidebarPeriodAlert() {
   const allOpen = openCount === 12;
 
   return (
-    <div className="mx-2 mt-2.5 mb-2 rounded-xl border border-emerald-200/15 bg-white/8 p-3 text-xs text-emerald-50 shadow-xs group-data-[collapsible=icon]:hidden">
+    <div className="mx-2 mt-2.5 mb-2 rounded-xl border border-sky-200/15 bg-white/8 p-3 text-xs text-sky-50 shadow-xs group-data-[collapsible=icon]:hidden">
       <div className="flex items-center justify-between gap-1 mb-1.5">
         <div className="flex items-center gap-1.5">
           <span className="flex h-2 w-2 relative shrink-0">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#F472B6] opacity-75" />
-            <span className="relative inline-flex rounded-full h-2 w-2 bg-[#F472B6]" />
+            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#D7DF23] opacity-75" />
+            <span className="relative inline-flex rounded-full h-2 w-2 bg-[#D7DF23]" />
           </span>
-          <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-100">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-sky-100">
             Pengingat Input
           </span>
         </div>
-        <span className="text-[9px] font-medium text-emerald-50/75 px-1.5 py-0.5 rounded bg-white/8 border border-white/10">
+        <span className="text-[9px] font-medium text-sky-50/75 px-1.5 py-0.5 rounded bg-white/8 border border-white/10">
           {allOpen ? "12 Bln Buka" : `${openCount} Bln Buka`}
         </span>
       </div>
@@ -91,16 +91,16 @@ function SidebarPeriodAlert() {
           ? `Batas Input: Tgl ${settings.batasTanggalInput}`
           : "Mode Pra-Launching"}
       </p>
-      <p className="text-[10px] text-emerald-100/65 leading-snug mt-1">
+      <p className="text-[10px] text-sky-100/70 leading-snug mt-1">
         {settings.isOtomatisAktif
           ? `Penginputan capaian sebelum tanggal ${settings.batasTanggalInput} tiap bulan berikutnya.`
           : "Semua bulan dibuka untuk melengkapi data capaian awal faskes."}
       </p>
       <div className="mt-2.5 pt-2 border-t border-white/10 flex items-center justify-between text-[10px]">
-        <span className="text-emerald-100/65">Admin Faskes</span>
+        <span className="text-sky-100/70">Admin Faskes</span>
         <Link
           href="/capaian/kinerja"
-          className="font-medium text-emerald-200 hover:text-white hover:underline inline-flex items-center gap-0.5"
+          className="font-medium text-sky-200 hover:text-white hover:underline inline-flex items-center gap-0.5"
         >
           Isi Capaian <ArrowUpRight className="size-2.5" />
         </Link>
@@ -195,9 +195,17 @@ export function Shell({ children }: { children: React.ReactNode }) {
               <Image
                 src="/branding/logo-gass.webp"
                 alt="Logo GASS"
-                width={1312}
-                height={1199}
-                className="gass-sidebar-logo"
+                width={1600}
+                height={694}
+                className="gass-sidebar-logo gass-sidebar-logo--full"
+                priority
+              />
+              <Image
+                src="/branding/logo-gass-icon.webp"
+                alt="Ikon GASS"
+                width={512}
+                height={512}
+                className="gass-sidebar-logo--icon"
                 priority
               />
             </div>
@@ -209,7 +217,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
             return (
               items.length > 0 && (
                 <SidebarGroup key={group}>
-                  <SidebarGroupLabel className="text-[9px] font-bold tracking-[.18em] text-emerald-100/55 uppercase">
+                  <SidebarGroupLabel className="text-[9px] font-bold tracking-[.18em] text-sky-100/60 uppercase">
                     {group}
                   </SidebarGroupLabel>
                   <SidebarGroupContent>
@@ -220,13 +228,13 @@ export function Shell({ children }: { children: React.ReactNode }) {
                             asChild
                             isActive={path === n.href}
                             tooltip={n.title}
-                            className="h-10 rounded-lg border-l-2 border-transparent px-3 text-emerald-50/75 hover:bg-white/8 hover:text-white data-[active=true]:border-[#F472B6] data-[active=true]:bg-white/12 data-[active=true]:font-bold data-[active=true]:text-white data-[active=true]:shadow-sm transition-all group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:size-10! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:border-r-2 group-data-[collapsible=icon]:border-r-transparent group-data-[collapsible=icon]:p-0!"
+                            className="h-10 rounded-lg border-l-2 border-transparent px-3 text-teal-50/85 hover:bg-white/10 hover:text-white data-[active=true]:border-[#D7DF23] data-[active=true]:bg-white/14 data-[active=true]:font-bold data-[active=true]:text-white data-[active=true]:shadow-sm transition-all group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:size-10! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:border-r-2 group-data-[collapsible=icon]:border-r-transparent group-data-[collapsible=icon]:p-0!"
                           >
                             <Link href={n.href}>
                               <n.icon className="size-4" />
                               <span className="group-data-[collapsible=icon]:hidden">{n.title}</span>
                               {path === n.href && (
-                                <span className="ml-auto size-1.5 rounded-full bg-[#F472B6] shadow-[0_0_9px_#DB2777] group-data-[collapsible=icon]:hidden" />
+                                <span className="ml-auto size-1.5 rounded-full bg-[#D7DF23] shadow-[0_0_9px_#EAB308] group-data-[collapsible=icon]:hidden" />
                               )}
                             </Link>
                           </SidebarMenuButton>
@@ -246,8 +254,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
         <SidebarFooter className="gass-sidebar-footer p-3 border-t border-sidebar-border group-data-[collapsible=icon]:px-2">
           <DropdownMenu>
             <DropdownMenuTrigger className="flex w-full items-center gap-3 p-2 rounded-lg hover:bg-sidebar-accent text-sidebar-foreground transition-colors group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-1">
-              <Avatar className="size-9 border border-emerald-200/20">
-                <AvatarFallback className="bg-white/12 text-emerald-100 font-bold">
+              <Avatar className="size-9 border border-sky-200/25">
+                <AvatarFallback className="bg-white/14 text-sky-100 font-bold">
                   {user.name.slice(0, 2).toUpperCase()}
                 </AvatarFallback>
               </Avatar>
@@ -281,10 +289,10 @@ export function Shell({ children }: { children: React.ReactNode }) {
         <header className="gass-app-header sticky top-0 z-20 flex h-16 shrink-0 items-center gap-2.5 border-b px-4 sm:px-5 lg:px-8">
           <SidebarTrigger className="size-10 shrink-0 rounded-xl border bg-card shadow-xs hover:bg-primary/5 hover:text-primary sm:size-9" />
           <Image
-            src="/branding/logo-gass.webp"
+            src="/branding/logo-gass-icon.webp"
             alt="GASS"
-            width={1312}
-            height={1199}
+            width={512}
+            height={512}
             className="size-8 object-contain sm:hidden"
             priority
           />
@@ -301,7 +309,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
               asChild
               variant="outline"
               size="sm"
-              className="border-emerald-900/10 bg-white/80 dark:bg-card text-muted-foreground shadow-xs hover:border-primary/25 hover:bg-white dark:hover:bg-accent hover:text-primary gap-1.5 h-8 px-2.5 font-medium transition-colors"
+              className="border-sky-900/10 bg-white/80 dark:bg-card text-muted-foreground shadow-xs hover:border-primary/25 hover:bg-white dark:hover:bg-accent hover:text-primary gap-1.5 h-8 px-2.5 font-medium transition-colors"
               title="Kembali ke Halaman Awal / Beranda Publik GASS"
             >
               <Link href="/">
@@ -313,7 +321,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
               variant="outline"
               size="sm"
               onClick={() => setCommand(true)}
-              className="border-emerald-900/10 bg-white/80 text-muted-foreground shadow-xs hover:border-primary/25 hover:bg-white hover:text-primary"
+              className="border-sky-900/10 bg-white/80 text-muted-foreground shadow-xs hover:border-primary/25 hover:bg-white hover:text-primary"
             >
               <Search className="size-4" />
               <span className="hidden md:inline mr-8">Cari menu…</span>

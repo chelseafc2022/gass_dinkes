@@ -281,7 +281,7 @@ function Trend({
                     isAnimationActive={false}
                     dataKey="capaian"
                     name={isAll ? `Rata-rata Capaian ${category}` : `Capaian Kumulatif`}
-                    fill="#0F766E"
+                    fill="#00A896"
                     radius={[6, 6, 0, 0]}
                     maxBarSize={48}
                   >
@@ -296,10 +296,10 @@ function Trend({
                     type="monotone"
                     dataKey="target"
                     name="Target Kumulatif (25%, 50%, 75%, 100%)"
-                    stroke="#DB2777"
+                    stroke="#EAB308"
                     strokeWidth={2.5}
                     strokeDasharray="5 5"
-                    dot={{ r: 4, fill: "#DB2777", strokeWidth: 2, stroke: "#FFFFFF" }}
+                    dot={{ r: 4, fill: "#EAB308", strokeWidth: 2, stroke: "#FFFFFF" }}
                   />
                 </ComposedChart>
               </ResponsiveContainer>
@@ -543,14 +543,21 @@ export default function Dashboard() {
       }
     >();
 
+    const isExcludedFaskes = (name: string) => {
+      const upper = name.toUpperCase();
+      return (
+        upper.includes("BLUD RSU KONAWE SELATAN") ||
+        upper.includes("RUMAH SAKIT") ||
+        upper.includes("RSUD") ||
+        shortFaskes(name) === "RSUD" ||
+        upper.includes("DINAS KESEHATAN") ||
+        upper.includes("INDUK")
+      );
+    };
+
     for (const ind of spm) {
       for (const r of ind.ranking || []) {
-        if (
-          r.namaFaskes.includes("BLUD RSU KONAWE SELATAN") ||
-          r.namaFaskes.toUpperCase().includes("RUMAH SAKIT") ||
-          r.namaFaskes.toUpperCase().includes("RSUD") ||
-          shortFaskes(r.namaFaskes) === "RSUD"
-        ) {
+        if (isExcludedFaskes(r.namaFaskes)) {
           continue;
         }
         if (!faskesMap.has(r.faskesId)) {
@@ -625,13 +632,17 @@ export default function Dashboard() {
         : list.sort((a, b) => b.persentase - a.persentase);
     }
     const list = (detail?.ranking || [])
-      .filter(
-        (r: any) =>
-          !r.namaFaskes.includes("BLUD RSU KONAWE SELATAN") &&
-          !r.namaFaskes.toUpperCase().includes("RUMAH SAKIT") &&
-          !r.namaFaskes.toUpperCase().includes("RSUD") &&
-          shortFaskes(r.namaFaskes) !== "RSUD",
-      )
+      .filter((r: any) => {
+        const upper = r.namaFaskes.toUpperCase();
+        return (
+          !upper.includes("BLUD RSU KONAWE SELATAN") &&
+          !upper.includes("RUMAH SAKIT") &&
+          !upper.includes("RSUD") &&
+          shortFaskes(r.namaFaskes) !== "RSUD" &&
+          !upper.includes("DINAS KESEHATAN") &&
+          !upper.includes("INDUK")
+        );
+      })
       .map((r: any) => ({
         ...r,
         namaRingkas: shortFaskes(r.namaFaskes),
@@ -647,13 +658,17 @@ export default function Dashboard() {
       return [...overallPuskesmasRanking].sort((a, b) => a.persentase - b.persentase);
     }
     return (detail?.ranking || [])
-      .filter(
-        (r: any) =>
-          !r.namaFaskes.includes("BLUD RSU KONAWE SELATAN") &&
-          !r.namaFaskes.toUpperCase().includes("RUMAH SAKIT") &&
-          !r.namaFaskes.toUpperCase().includes("RSUD") &&
-          shortFaskes(r.namaFaskes) !== "RSUD",
-      )
+      .filter((r: any) => {
+        const upper = r.namaFaskes.toUpperCase();
+        return (
+          !upper.includes("BLUD RSU KONAWE SELATAN") &&
+          !upper.includes("RUMAH SAKIT") &&
+          !upper.includes("RSUD") &&
+          shortFaskes(r.namaFaskes) !== "RSUD" &&
+          !upper.includes("DINAS KESEHATAN") &&
+          !upper.includes("INDUK")
+        );
+      })
       .map((r: any) => ({
         ...r,
         namaRingkas: shortFaskes(r.namaFaskes),
@@ -1419,12 +1434,12 @@ export default function Dashboard() {
                           {
                             name: "Capaian kinerja",
                             value: d.summary.capaian,
-                            fill: "#0F766E",
+                            fill: "#00A896",
                           },
                           {
                             name: "Serapan keuangan",
                             value: d.summary.serapan,
-                            fill: "#DB2777",
+                            fill: "#EAB308",
                           },
                         ]}
                         margin={{ top: 22, right: 16, left: -8, bottom: 4 }}
@@ -1490,8 +1505,8 @@ export default function Dashboard() {
                             className="fill-foreground text-xs font-semibold"
                           />
                           {[
-                            { fill: "#0F766E" },
-                            { fill: "#DB2777" },
+                            { fill: "#00A896" },
+                            { fill: "#EAB308" },
                           ].map((item, index) => (
                             <Cell key={index} fill={item.fill} />
                           ))}

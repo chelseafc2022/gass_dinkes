@@ -10,7 +10,7 @@ import { LandingHeader } from "@/components/gass/landing-header";
 import styles from "./landing.module.css";
 
 export const metadata: Metadata = {
-  title: "Gerak Aksi Sehat Setara · Konawe Selatan",
+  title: "Sistem Informasi Gerak Aksi Sehat Setara (SI - GASS) · Konawe Selatan",
   description: "Kenali GASS, inovasi tata kelola pelayanan kesehatan berbasis kolaborasi yang diinisiasi Nurlita Jaya AS untuk percepatan SPM bidang kesehatan di Kabupaten Konawe Selatan.",
 };
 
@@ -30,7 +30,7 @@ const workflow = [
 const leaders = [
   { image: "irham-kalenggo-2026.webp", name: "Irham Kalenggo, S.Sos., M.Si.", role: "Bupati Konawe Selatan", description: "Arah kebijakan pembangunan daerah", width: 720, height: 960 },
   { image: "wahyu-ade-pratama-imran-2026.webp", name: "Wahyu Ade Pratama Imran, S.H.", role: "Wakil Bupati Konawe Selatan", description: "Sinergi penyelenggaraan pemerintahan", width: 720, height: 960 },
-  { image: "ichsan-porosi-2026.webp", name: "Ichsan Porosi, S.T., M.P.T.", role: "Sekretaris Daerah", description: "Koordinasi lintas perangkat daerah", width: 720, height: 960 },
+  { image: "ichsan-porosi-2026.webp", name: "Ichsan Porosi, S.T., M.P.T.", role: "Sekretaris Daerah", description: "Koordinasi lintas perangkat daerah", width: 864, height: 1152 },
 ];
 
 function SectionHeading({ label, title, children }: { label: string; title: string; children?: React.ReactNode }) {
@@ -53,7 +53,7 @@ export default function Home() {
           <div className={`${styles.container} ${styles.heroGrid}`}>
             <div className={styles.heroCopy}>
               <p className={styles.heroBadge}><span />Inovasi kesehatan · Konawe Selatan</p>
-              <p className={styles.heroKicker}>GERAK AKSI SEHAT SETARA</p>
+              <p className={styles.heroKicker}>SISTEM INFORMASI GERAK AKSI SEHAT SETARA (SI - GASS)</p>
               <h1 id="hero-title">Bergerak bersama.<br />Sehat lebih <em>setara.</em></h1>
               <p className={styles.heroDescription}>Menyatukan langkah, mendekatkan layanan. GASS menggerakkan kolaborasi untuk mempercepat pemenuhan Standar Pelayanan Minimal bidang kesehatan di Kabupaten Konawe Selatan.</p>
               <div className={styles.actions}>
@@ -67,8 +67,8 @@ export default function Home() {
             </div>
             <figure className={styles.initiator}>
               <div className={styles.portraitBackdrop} aria-hidden="true"><div className={styles.orbit} /><span className={styles.decorativeCross}>+</span><span className={styles.dotPattern} /></div>
-              <div className={styles.heroLogo}><Image src="/branding/logo-gass.webp" alt="GASS — Gerak Aksi Sehat Setara" width={1312} height={1199} sizes="120px" priority /></div>
-              <Image src="/landing/nurlita.webp" alt="Nurlita Jaya AS, S.Sos., M.Kes., Kepala Dinas Kesehatan Kabupaten Konawe Selatan dan inisiator GASS" width={1000} height={1021} priority sizes="(max-width: 640px) 90vw, (max-width: 1000px) 560px, 46vw" className={styles.portrait} />
+              <div className={styles.heroLogo}><Image src="/branding/logo-gass-icon.webp" alt="GASS — Gerak Aksi Sehat Setara" width={512} height={512} sizes="118px" priority /></div>
+              <Image src="/landing/nurlita.webp" alt="Nurlita Jaya AS, S.Sos., M.Kes., Kepala Dinas Kesehatan Kabupaten Konawe Selatan dan inisiator GASS" width={1024} height={1024} priority sizes="(max-width: 640px) 90vw, (max-width: 1000px) 560px, 46vw" className={styles.portrait} />
               <figcaption className={styles.initiatorCaption}>
                 <span className={styles.initiatorLabel}><span />INISIATOR GASS</span>
                 <h2>Nurlita Jaya AS, <small>S.Sos., M.Kes.</small></h2>
@@ -165,7 +165,7 @@ export default function Home() {
       </main>
       <footer className={styles.footer}>
         <div className={`${styles.container} ${styles.footerMain}`}>
-          <a href="#beranda" className={styles.footerBrand} aria-label="Kembali ke beranda GASS"><Image src="/branding/logo-gass.webp" alt="GASS" width={1312} height={1199} sizes="70px" /><span><strong>Gerak Aksi Sehat Setara</strong><small>Dinas Kesehatan Kabupaten Konawe Selatan</small></span></a>
+          <a href="#beranda" className={styles.footerBrand} aria-label="Kembali ke beranda GASS"><Image src="/branding/logo-gass.webp" alt="GASS" width={1600} height={694} sizes="140px" /><span><strong>Gerak Aksi Sehat Setara</strong><small>Dinas Kesehatan Kabupaten Konawe Selatan</small></span></a>
           <nav aria-label="Navigasi footer"><a href="#profil">Profil inovasi</a><a href="#alur">Alur sistem</a><Link href="/login">Masuk <ArrowUpRight size={14} aria-hidden="true" /></Link></nav>
         </div>
         <div className={`${styles.container} ${styles.footerBottom}`}><p>© {new Date().getFullYear()} GASS. Dinas Kesehatan Kabupaten Konawe Selatan.</p><span><MapPin size={13} aria-hidden="true" />Konawe Selatan, Sulawesi Tenggara</span></div>
