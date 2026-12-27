@@ -705,16 +705,24 @@ export default function Master({
             accessorKey: "sumberDana",
             header: "Sumber Dana",
             cell: ({ getValue }) => {
-              const val = String(getValue() || "").trim();
-              if (!val) {
+              const raw = String(getValue() || "").trim();
+              const list = raw
+                .split(",")
+                .map((s) => s.trim())
+                .filter(Boolean);
+              if (!list.length) {
                 return (
                   <span className="text-xs text-muted-foreground italic">—</span>
                 );
               }
               return (
-                <Badge variant="outline" className="text-[11px]">
-                  {val}
-                </Badge>
+                <div className="flex flex-wrap gap-1">
+                  {list.map((sd) => (
+                    <Badge key={sd} variant="outline" className="text-[11px]">
+                      {sd}
+                    </Badge>
+                  ))}
+                </div>
               );
             },
           },
@@ -1992,27 +2000,62 @@ export default function Master({
                         );
                       }
 
-                      return items.map((o: any) => (
-                        <label
-                          key={o.id}
-                          className="flex gap-2 items-center text-xs cursor-pointer select-none"
-                        >
-                          <Checkbox
-                            checked={(form[f.key] || []).includes(o.id)}
-                            onCheckedChange={(v) =>
-                              setForm({
-                                ...form,
-                                [f.key]: v
-                                  ? [...(form[f.key] || []), o.id]
-                                  : (form[f.key] || []).filter(
-                                      (id: string) => id !== o.id,
-                                    ),
-                              })
-                            }
-                          />
-                          <span className="font-medium">{optionLabel(o)}</span>
-                        </label>
-                      ));
+                      const isSumberDanaMulti = f.source === "sumber_dana";
+                      const selectedSumberDana = isSumberDanaMulti
+                        ? String(form[f.key] || "")
+                            .split(",")
+                            .map((s) => s.trim())
+                            .filter(Boolean)
+                        : [];
+
+                      return items.map((o: any) => {
+                        const valueKey = isSumberDanaMulti
+                          ? o.namaSumberDana
+                          : o.id;
+                        const checked = isSumberDanaMulti
+                          ? selectedSumberDana.includes(valueKey)
+                          : (form[f.key] || []).includes(valueKey);
+                        return (
+                          <label
+                            key={o.id}
+                            className="flex gap-2 items-center text-xs cursor-pointer select-none"
+                          >
+                            <Checkbox
+                              checked={checked}
+                              onCheckedChange={(v) => {
+                                if (isSumberDanaMulti) {
+                                  const next = v
+                                    ? Array.from(
+                                        new Set([
+                                          ...selectedSumberDana,
+                                          valueKey,
+                                        ]),
+                                      )
+                                    : selectedSumberDana.filter(
+                                        (val) => val !== valueKey,
+                                      );
+                                  setForm({
+                                    ...form,
+                                    [f.key]: next.length
+                                      ? next.join(", ")
+                                      : null,
+                                  });
+                                } else {
+                                  setForm({
+                                    ...form,
+                                    [f.key]: v
+                                      ? [...(form[f.key] || []), valueKey]
+                                      : (form[f.key] || []).filter(
+                                          (id: string) => id !== valueKey,
+                                        ),
+                                  });
+                                }
+                              }}
+                            />
+                            <span className="font-medium">{optionLabel(o)}</span>
+                          </label>
+                        );
+                      });
                     })()}
                   </div>
                 ) : usesSearchableRelation ? (

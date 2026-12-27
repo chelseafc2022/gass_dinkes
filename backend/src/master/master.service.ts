@@ -281,7 +281,18 @@ export class MasterService {
       else if (kind === "indikator") where.subKegiatan = { ...where.subKegiatan, kegiatanId: q.kegiatanId };
     }
     if (kind === "sub_kegiatan" && q.sumberDana && q.sumberDana !== "all") {
-      where.sumberDana = q.sumberDana;
+      const sd = q.sumberDana.trim();
+      where.AND = [
+        ...(where.AND || []),
+        {
+          OR: [
+            { sumberDana: sd },
+            { sumberDana: { startsWith: `${sd}, ` } },
+            { sumberDana: { endsWith: `, ${sd}` } },
+            { sumberDana: { contains: `, ${sd}, ` } },
+          ],
+        },
+      ];
     }
     if (q.bidangId && q.bidangId !== "all") {
       if (kind === "kegiatan") {

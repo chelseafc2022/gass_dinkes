@@ -108,8 +108,8 @@ export const masterConfig: Record<
       },
       {
         key: "sumberDana",
-        label: "Sumber dana",
-        type: "select",
+        label: "Sumber dana (pilih satu atau lebih)",
+        type: "multi",
         source: "sumber_dana",
       },
       {
