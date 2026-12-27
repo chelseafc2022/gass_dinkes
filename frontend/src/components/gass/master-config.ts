@@ -21,6 +21,16 @@ export const masterConfig: Record<
       { key: "keterangan", label: "Keterangan", type: "textarea" },
     ],
   },
+  sumber_dana: {
+    title: "Sumber dana",
+    description: "Kelola daftar sumber dana dinamis untuk sub kegiatan.",
+    name: "namaSumberDana",
+    fields: [
+      { key: "kodeSumberDana", label: "Kode sumber dana" },
+      { key: "namaSumberDana", label: "Nama sumber dana", required: true },
+      { key: "keterangan", label: "Keterangan", type: "textarea" },
+    ],
+  },
   program: {
     title: "Program",
     description:
@@ -100,7 +110,7 @@ export const masterConfig: Record<
         key: "sumberDana",
         label: "Sumber dana",
         type: "select",
-        options: ["BOK", "PAD", "JKN", "Sumber Dana Lainnya"],
+        source: "sumber_dana",
       },
       {
         key: "seksiIds",
@@ -232,6 +242,7 @@ export const optionLabel = (r: any) =>
           ? `${r.kodeSeksi ? `${r.kodeSeksi} · ` : ""}${r.namaSeksi}`
           : r.namaBidang ||
             r.namaSatuan ||
+            r.namaSumberDana ||
             r.namaKecamatan ||
             r.namaFaskes ||
             r.name;

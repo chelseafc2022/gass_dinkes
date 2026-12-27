@@ -1489,7 +1489,7 @@ export default function Master({
               </span>
             </div>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3">
             <div>
               <Label className="text-[11px] font-medium text-muted-foreground mb-1.5 flex items-center gap-1">
                 <Calendar className="size-3.5 text-muted-foreground" />
@@ -1509,6 +1509,30 @@ export default function Master({
                 allLabel="Semua Tahun"
                 searchPlaceholder="Cari tahun anggaran..."
                 emptyText="Tahun tidak ditemukan."
+                className="h-9 text-xs"
+              />
+            </div>
+            <div>
+              <Label className="text-[11px] font-medium text-muted-foreground mb-1.5 flex items-center gap-1">
+                <Building2 className="size-3.5 text-muted-foreground" />
+                <span>Bidang</span>
+              </Label>
+              <SearchableCombobox
+                id="filter-bidang-sub"
+                value={filterBidangId}
+                onValueChange={(val) => {
+                  setFilterBidangId(val);
+                  setFilterKegiatanId("all");
+                  setPage(1);
+                }}
+                items={(opts.data?.bidang ?? []).map((b: any) => ({
+                  id: b.id,
+                  label: optionLabel(b),
+                }))}
+                placeholder="Semua Bidang"
+                allLabel="Semua Bidang"
+                searchPlaceholder="Cari bidang..."
+                emptyText="Bidang tidak ditemukan."
                 className="h-9 text-xs"
               />
             </div>
@@ -1571,12 +1595,10 @@ export default function Master({
                   setFilterSumberDana(val);
                   setPage(1);
                 }}
-                items={[
-                  { id: "BOK", label: "BOK" },
-                  { id: "PAD", label: "PAD" },
-                  { id: "JKN", label: "JKN" },
-                  { id: "Sumber Dana Lainnya", label: "Sumber Dana Lainnya" },
-                ]}
+                items={(opts.data?.sumber_dana ?? []).map((sd: any) => ({
+                  id: sd.namaSumberDana,
+                  label: sd.namaSumberDana,
+                }))}
                 placeholder="Semua Sumber Dana"
                 allLabel="Semua Sumber Dana"
                 searchPlaceholder="Cari sumber dana..."
@@ -2030,11 +2052,17 @@ export default function Master({
                             {o.replaceAll("_", " ")}
                           </option>
                         ))
-                      : opts.data?.[f.source!]?.map((o: any) => (
-                          <option key={o.id} value={o.id}>
-                            {optionLabel(o)}
-                          </option>
-                        ))}
+                      : opts.data?.[f.source!]?.map((o: any) => {
+                          const optVal =
+                            f.source === "sumber_dana"
+                              ? o.namaSumberDana
+                              : o.id;
+                          return (
+                            <option key={o.id} value={optVal}>
+                              {optionLabel(o)}
+                            </option>
+                          );
+                        })}
                   </select>
                 ) : f.type === "textarea" ? (
                   <Textarea

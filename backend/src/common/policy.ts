@@ -9,6 +9,7 @@ export const ROLES = [
 export const MENUS = [
   "dashboard",
   "master_satuan",
+  "master_sumber_dana",
   "master_program",
   "master_kegiatan",
   "master_sub_kegiatan",

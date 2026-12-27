@@ -21,6 +21,15 @@ const config = {
     name: "namaSatuan",
     schema: z.object({ namaSatuan: text, simbol: opt, keterangan: opt }),
   },
+  sumber_dana: {
+    model: "sumberDana",
+    name: "namaSumberDana",
+    schema: z.object({
+      kodeSumberDana: opt,
+      namaSumberDana: text,
+      keterangan: opt,
+    }),
+  },
   program: {
     model: "program",
     name: "namaProgram",
@@ -163,17 +172,19 @@ export class MasterService {
                 }
               : kind === "seksi"
                 ? { bidangId: u.bidangId }
-                : {
-                    subKegiatan: {
-                      kegiatan: {
-                        OR: [
-                          { bidangId: u.bidangId },
-                          { bidangs: { some: { bidangId: u.bidangId } } },
-                          { program: { bidangId: u.bidangId } },
-                        ],
+                : kind === "sumber_dana" || kind === "satuan"
+                  ? {}
+                  : {
+                      subKegiatan: {
+                        kegiatan: {
+                          OR: [
+                            { bidangId: u.bidangId },
+                            { bidangs: { some: { bidangId: u.bidangId } } },
+                            { program: { bidangId: u.bidangId } },
+                          ],
+                        },
                       },
-                    },
-                  };
+                    };
     } else if (u.role === "AKUN_SEKSI") {
       if (!u.seksiId) throw new ForbiddenException("Seksi belum ditetapkan.");
       where =
@@ -181,7 +192,9 @@ export class MasterService {
           ? { OR: [{ seksi: { some: { seksiId: u.seksiId } } }, { kegiatan: { bidangId: u.bidangId } }] }
           : kind === "seksi"
             ? { id: u.seksiId }
-            : { OR: [{ seksi: { some: { seksiId: u.seksiId } } }, { subKegiatan: { seksi: { some: { seksiId: u.seksiId } } } }] };
+            : kind === "sumber_dana" || kind === "satuan"
+              ? {}
+              : { OR: [{ seksi: { some: { seksiId: u.seksiId } } }, { subKegiatan: { seksi: { some: { seksiId: u.seksiId } } } }] };
     }
     return { c, where, model: (this.db as any)[c.model] };
   }
@@ -268,24 +281,7 @@ export class MasterService {
       else if (kind === "indikator") where.subKegiatan = { ...where.subKegiatan, kegiatanId: q.kegiatanId };
     }
     if (kind === "sub_kegiatan" && q.sumberDana && q.sumberDana !== "all") {
-      if (q.sumberDana === "Sumber Dana Lainnya") {
-        where.AND = [
-          ...(where.AND || []),
-          {
-            OR: [
-              { sumberDana: "Sumber Dana Lainnya" },
-              {
-                AND: [
-                  { sumberDana: { not: null } },
-                  { sumberDana: { notIn: ["BOK", "PAD", "JKN"] } },
-                ],
-              },
-            ],
-          },
-        ];
-      } else {
-        where.sumberDana = q.sumberDana;
-      }
+      where.sumberDana = q.sumberDana;
     }
     if (q.bidangId && q.bidangId !== "all") {
       if (kind === "kegiatan") {
@@ -989,6 +985,7 @@ export class MasterService {
       bidangs,
       seksis,
       satuan,
+      sumber_dana,
       kecamatan,
       program,
       kegiatan,
@@ -1012,6 +1009,9 @@ export class MasterService {
       }),
       ["ADMIN_DINKES", "AKUN_BIDANG", "AKUN_SEKSI"].includes(u.role)
         ? this.db.satuan.findMany()
+        : [],
+      ["ADMIN_DINKES", "AKUN_BIDANG", "AKUN_SEKSI"].includes(u.role)
+        ? this.db.sumberDana.findMany({ orderBy: { namaSumberDana: "asc" } })
         : [],
       ["ADMIN_DINKES", "AKUN_BIDANG", "AKUN_SEKSI"].includes(u.role)
         ? this.db.kecamatan.findMany()
@@ -1084,6 +1084,7 @@ export class MasterService {
       bidang: bidangs,
       seksi: seksis,
       satuan,
+      sumber_dana,
       kecamatan,
       program,
       kegiatan,

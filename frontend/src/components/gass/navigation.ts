@@ -6,6 +6,7 @@ import {
   Stethoscope,
   MapPin,
   Ruler,
+  Banknote,
   Building2,
   FolderTree,
   ListTree,
@@ -108,6 +109,13 @@ export const navigation = [
     title: "Satuan",
     href: "/master/satuan",
     icon: Ruler,
+    group: "DATA MASTER",
+  },
+  {
+    key: "master_sumber_dana",
+    title: "Sumber dana",
+    href: "/master/sumber_dana",
+    icon: Banknote,
     group: "DATA MASTER",
   },
   {

@@ -22,6 +22,15 @@ model Satuan {
   updatedAt   DateTime    @updatedAt
 }
 
+model SumberDana {
+  id              String   @id @default(cuid())
+  kodeSumberDana  String?
+  namaSumberDana  String   @unique
+  keterangan      String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
 model Program {
   id            String           @id @default(cuid())
   kodeProgram   String

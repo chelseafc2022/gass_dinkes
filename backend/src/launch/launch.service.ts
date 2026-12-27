@@ -53,7 +53,7 @@ export class LaunchService implements OnModuleDestroy {
     countdownEndsAt: null as number | null,
     playingStartedAt: null as number | null,
     completedAt: null as number | null,
-    countdownSeconds: clampInt(process.env.LAUNCH_COUNTDOWN_SECONDS, 3, 0, 10),
+    countdownSeconds: clampInt(process.env.LAUNCH_COUNTDOWN_SECONDS, 5, 0, 10),
     redirectUrl:
       validateRedirectUrl(process.env.LAUNCH_REDIRECT_URL) ||
       "https://gass.konaweselatankab.go.id/login",
@@ -211,8 +211,8 @@ export class LaunchService implements OnModuleDestroy {
       serverTime: now,
       media: {
         available: true,
-        url: "/media/launch.webm",
-        filename: "launch.webm",
+        url: "/media/launch.mp4",
+        filename: "launch.mp4",
         sizeBytes: 72_270_000,
       },
       connected: this.getConnections(),
