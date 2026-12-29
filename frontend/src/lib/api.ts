@@ -18,6 +18,7 @@ export async function api<T = any>(
   const run = () =>
     fetch(`${apiUrl}${path}`, {
       ...options,
+      signal: options.signal ?? AbortSignal.timeout(25000),
       credentials: "include",
       headers: {
         "Content-Type": "application/json",

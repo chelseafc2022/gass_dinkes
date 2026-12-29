@@ -58,8 +58,8 @@ function AuthProvider({ children }: { children: React.ReactNode }) {
       }
     },
     retry: false,
-    refetchOnWindowFocus: true,
-    staleTime: 30000,
+    refetchOnWindowFocus: false,
+    staleTime: 5 * 60_000,
   });
   const status: AuthStatus = q.isPending
     ? "loading"
@@ -86,7 +86,12 @@ export function Providers({ children }: { children: React.ReactNode }) {
     () =>
       new QueryClient({
         defaultOptions: {
-          queries: { staleTime: 30000, retry: 1 },
+          queries: {
+            staleTime: 5 * 60_000,
+            gcTime: 30 * 60_000,
+            refetchOnWindowFocus: false,
+            retry: 0,
+          },
           mutations: { retry: 0 },
         },
       }),
