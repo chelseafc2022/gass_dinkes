@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { DashboardPrintDialog } from "@/components/gass/dashboard-print-dialog";
+import { DashboardPetaWidget } from "@/components/gass/desa/dashboard-peta-widget";
 import { exportDashboardToXlsx } from "@/lib/export-excel";
 import {
   ComposedChart,
@@ -838,6 +839,12 @@ export default function Dashboard() {
                 </Card>
               ))}
             </div>
+            <DashboardPetaWidget
+              tahun={String(filters.tahun)}
+              faskesId={effectiveFaskesId || undefined}
+              faskesName={activeFaskesName ?? null}
+              isOperator={user?.role === "OPERATOR_PUSKESMAS"}
+            />
             <Tabs defaultValue="spm">
               <div className="mb-6 flex flex-col items-stretch justify-between gap-3 lg:flex-row lg:items-center">
                 <TabsList className="grid h-auto w-full grid-cols-1 gap-2 bg-transparent p-0 sm:grid-cols-3 lg:w-auto">

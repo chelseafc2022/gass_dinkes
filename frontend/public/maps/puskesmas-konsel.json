@@ -1,0 +1,116 @@
+[
+  {
+    "nama": "Puskesmas Konda",
+    "lng": 122.496613475608,
+    "lat": -4.12318746129196,
+    "kecamatan": "Konda"
+  },
+  {
+    "nama": "Puskesmas Landono",
+    "lng": 122.29412573235,
+    "lat": -4.090088089514,
+    "kecamatan": "Landono"
+  },
+  {
+    "nama": "Puskesmas Andoolo Utama",
+    "lng": 122.211576991841,
+    "lat": -4.28835034820494,
+    "kecamatan": "Buke"
+  },
+  {
+    "nama": "Puskesmas Benua",
+    "lng": 122.113090865665,
+    "lat": -4.25125666738118,
+    "kecamatan": "Benua"
+  },
+  {
+    "nama": "Puskesmas Andoolo",
+    "lng": 122.250006601204,
+    "lat": -4.32153665980201,
+    "kecamatan": "Andoolo"
+  },
+  {
+    "nama": "Puskesmas Tinanggea",
+    "lng": 122.222828318988,
+    "lat": -4.45658299388643,
+    "kecamatan": "Tinanggea"
+  },
+  {
+    "nama": "Puskesmas Tumbu-tumbu Jaya",
+    "lng": 122.760447364178,
+    "lat": -4.39324916130289,
+    "kecamatan": "Kolono Timur"
+  },
+  {
+    "nama": "Puskesmas Moramo",
+    "lng": 122.68575849422,
+    "lat": -4.17470148820485,
+    "kecamatan": "Moramo"
+  },
+  {
+    "nama": "Puskesmas Basala",
+    "lng": 122.055781763448,
+    "lat": -4.30280609803891,
+    "kecamatan": null
+  },
+  {
+    "nama": "Puskesmas Mowila",
+    "lng": 122.243529291944,
+    "lat": -4.10265775738358,
+    "kecamatan": "Mowila"
+  },
+  {
+    "nama": "Puskesmas Sabulakoa",
+    "lng": 122.279929872136,
+    "lat": -4.0171780147584,
+    "kecamatan": "Sabulakoa"
+  },
+  {
+    "nama": "Puskesmas Lalowaru",
+    "lng": 122.655778342043,
+    "lat": -4.02611468468174,
+    "kecamatan": "Moramo Utara"
+  },
+  {
+    "nama": "Puskesmas Kolono",
+    "lng": 122.693246140389,
+    "lat": -4.29956640052332,
+    "kecamatan": "Kolono"
+  },
+  {
+    "nama": "Puskesmas Palangga",
+    "lng": 122.34410643526,
+    "lat": -4.35180598947008,
+    "kecamatan": "Palangga"
+  },
+  {
+    "nama": "Puskesmas Atari Jaya",
+    "lng": 122.099343663598,
+    "lat": -4.3978557465225,
+    "kecamatan": "Lalembuu"
+  },
+  {
+    "nama": "Puskesmas Motaha",
+    "lng": 122.11325101046,
+    "lat": -4.140822498115,
+    "kecamatan": "Angata"
+  },
+  {
+    "nama": "UPTD Puskesmas Wolasi",
+    "lng": 122.48892962035,
+    "lat": -4.1943670386647,
+    "kecamatan": "Wolasi"
+  },
+  {
+    "nama": "Puskesmas Bima Maroa",
+    "lng": 122.127685373772,
+    "lat": -4.33137447291499,
+    "kecamatan": "Andoolo Barat"
+  },
+  {
+    "nama": "Puskesmas Baito",
+    "lng": 122.315657052247,
+    "lat": -4.2605151983486,
+    "kecamatan": "Baito"
+  }
+]

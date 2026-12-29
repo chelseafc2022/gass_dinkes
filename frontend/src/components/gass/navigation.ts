@@ -18,6 +18,7 @@ import {
   Gauge,
   Network,
   BookOpen,
+  Map as MapIcon,
 } from "lucide-react";
 export const navigation = [
   {
@@ -25,6 +26,13 @@ export const navigation = [
     title: "Dashboard",
     href: "/dashboard",
     icon: LayoutDashboard,
+    group: "MONITORING",
+  },
+  {
+    key: "dashboard",
+    title: "Peta capaian",
+    href: "/peta",
+    icon: MapIcon,
     group: "MONITORING",
   },
   {

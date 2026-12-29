@@ -223,7 +223,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
                   <SidebarGroupContent>
                     <SidebarMenu>
                       {items.map((n) => (
-                        <SidebarMenuItem key={n.key}>
+                        <SidebarMenuItem key={n.href}>
                           <SidebarMenuButton
                             asChild
                             isActive={path === n.href}
@@ -366,7 +366,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
             </CommandItem>
             {nav.map((n) => (
               <CommandItem
-                key={n.key}
+                key={n.href}
                 onSelect={() => {
                   router.push(n.href);
                   setCommand(false);

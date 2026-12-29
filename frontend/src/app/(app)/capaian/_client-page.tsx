@@ -13,6 +13,7 @@ import {
   Clock,
   Lock,
 } from "lucide-react";
+import { DesaCapaianDialog } from "@/components/gass/desa/desa-capaian-dialog";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -280,6 +281,12 @@ export default function Capaian({
     [verifiedAlert, setVerifiedAlert] = useState<{ row: any; bulan: number; value: number } | null>(null),
     [confirmDuplicate, setConfirmDuplicate] = useState(false),
     [sheetRow, setSheetRow] = useState<any>(null),
+    [desaModal, setDesaModal] = useState<{
+      capaianId: string;
+      bulan: number;
+      readOnly: boolean;
+    } | null>(null),
+    [formDesaValues, setFormDesaValues] = useState<Record<string, string>>({}),
     [hideExisting, setHideExisting] = useState(false),
     [statusFilter, setStatusFilter] = useState("");
   const debounced = useDebounced(search);
@@ -392,22 +399,80 @@ export default function Capaian({
   const formReport = (formOptions.data?.data ?? q.data?.data ?? []).find(
     (r: any) => (r.indikatorId ?? r.subKegiatanId) === form?.entityId && r.faskesId === form?.faskesId,
   ) ?? form?.report;
+  const selectedFormFaskes = (opts.data?.faskes ?? []).find(
+    (f: any) => f.id === form?.faskesId,
+  );
+  const isPuskesmasMonthly =
+    !money &&
+    !!form &&
+    form.mode === "monthly" &&
+    selectedFormFaskes?.jenisFaskes === "PUSKESMAS";
+  const formDesaQuery = useQuery({
+    queryKey: ["desa", form?.faskesId],
+    queryFn: () =>
+      api(`/desa?${queryString({ faskesId: form?.faskesId })}`),
+    enabled: isPuskesmasMonthly && !!form?.faskesId,
+    staleTime: 10 * 60_000,
+  });
+  const formDesaList: any[] = useMemo(
+    () => (Array.isArray(formDesaQuery.data) ? formDesaQuery.data : []),
+    [formDesaQuery.data],
+  );
+  const formDesaTotal = useMemo(
+    () =>
+      formDesaList.reduce(
+        (acc, d) => acc + (Number(formDesaValues[d.id]) || 0),
+        0,
+      ),
+    [formDesaList, formDesaValues],
+  );
+  useEffect(() => {
+    setFormDesaValues({});
+  }, [form?.faskesId, form?.entityId, form?.bulan, form?.mode]);
   const targetLocked = user?.role === "OPERATOR_PUSKESMAS" && formReport?.verifikasiBulanan?.some((m: any) => m.isValidated);
   const monthLocked = user?.role === "OPERATOR_PUSKESMAS" && formReport?.verifikasiBulanan?.some((m: any) => m.bulan === form?.bulan && m.isValidated);
   const save = useMutation({
-    mutationFn: () =>
-      write(`/capaian/${kind}`, {
+    mutationFn: async () => {
+      if (isPuskesmasMonthly && formDesaList.length > 0) {
+        const res: any = await write(`/capaian/${kind}`, {
+          entityId: form.entityId,
+          faskesId: form.faskesId,
+          tahun: filters.tahun,
+          bulan: Number(form.bulan),
+          nilai: formDesaTotal,
+        });
+        const cid = res?.id || res?.data?.id || formReport?.id;
+        if (cid) {
+          await write(
+            `/capaian/kinerja/${cid}/desa`,
+            {
+              bulan: Number(form.bulan),
+              items: formDesaList.map((d) => ({
+                desaId: d.id,
+                nilai: Math.max(0, Number(formDesaValues[d.id]) || 0),
+              })),
+            },
+            "PUT",
+          );
+        }
+        return res;
+      }
+      return write(`/capaian/${kind}`, {
         entityId: form.entityId,
         faskesId: form.faskesId,
         tahun: filters.tahun,
         ...(form.mode === "target"
           ? { target: Number(form.target) }
           : { bulan: Number(form.bulan), nilai: Number(form.nilai) }),
-      }),
+      });
+    },
     onSuccess: () => {
       changed();
+      client.invalidateQueries({ queryKey: ["capaian-desa"] });
+      client.invalidateQueries({ queryKey: ["peta-desa"] });
       const wasUpdate = !!existingRecord;
       setForm(null);
+      setFormDesaValues({});
       toast.success(
         wasUpdate
           ? "Data capaian berhasil diperbarui."
@@ -793,6 +858,40 @@ export default function Capaian({
                             i % 3 === 2 ? "border-r" : ""
                           }`}
                         >
+                          {!money && r.faskes?.jenisFaskes === "PUSKESMAS" && r.id ? (
+                            <button
+                              type="button"
+                              title={`Klik untuk isi/lihat rincian per desa bulan ${monthNames[i]}`}
+                              onClick={() => {
+                                if (canReview && verified) {
+                                  setVerifiedAlert({
+                                    row: r,
+                                    bulan: i + 1,
+                                    value: Number(r[key] ?? 0),
+                                  });
+                                } else {
+                                  setDesaModal({
+                                    capaianId: r.id,
+                                    bulan: i + 1,
+                                    readOnly: cellDisabled,
+                                  });
+                                }
+                              }}
+                              className={`w-full min-h-[28px] px-1 rounded text-[11px] font-medium tabular-nums transition-colors cursor-pointer ${
+                                verified
+                                  ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/20"
+                                  : monthly
+                                    ? "bg-amber-500/10 text-amber-700 dark:text-amber-400 hover:bg-amber-500/20"
+                                    : cellDisabled
+                                      ? "text-muted-foreground/50 hover:bg-muted/40"
+                                      : "text-foreground hover:bg-primary/10 hover:text-primary border border-dashed border-transparent hover:border-primary/40"
+                              }`}
+                            >
+                              {Number(r[key] ?? 0) > 0 || monthly
+                                ? number(Number(r[key] ?? 0))
+                                : "—"}
+                            </button>
+                          ) : (
                           <InlineCell
                             value={r[key]}
                             hasValue={!!monthly}
@@ -833,6 +932,7 @@ export default function Capaian({
                               })
                             }
                           />
+                          )}
                         </TableCell>
                       ); })}
                       <TableCell
@@ -1169,6 +1269,77 @@ export default function Capaian({
                   </select>
                 </div>
               )}
+              {isPuskesmasMonthly ? (
+                <div className="field grid min-w-0 max-w-full gap-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <Label>
+                      Realisasi per desa — {monthNames[form.bulan - 1]} *
+                    </Label>
+                    <Badge variant="outline" className="text-[10px] font-semibold">
+                      {formDesaList.length} Desa
+                    </Badge>
+                  </div>
+                  <div className="max-h-56 overflow-y-auto rounded-lg border bg-background">
+                    {formDesaQuery.isPending ? (
+                      <div className="py-6 text-center text-xs text-muted-foreground">
+                        Memuat daftar desa...
+                      </div>
+                    ) : formDesaList.length === 0 ? (
+                      <div className="py-6 text-center text-xs text-muted-foreground">
+                        Belum ada daftar desa untuk Puskesmas ini.
+                      </div>
+                    ) : (
+                      <table className="w-full text-xs border-collapse">
+                        <tbody>
+                          {formDesaList.map((d: any, idx: number) => (
+                            <tr
+                              key={d.id}
+                              className="border-b last:border-b-0 hover:bg-muted/30"
+                            >
+                              <td className="py-1.5 px-2 w-8 text-center text-muted-foreground tabular-nums">
+                                {idx + 1}
+                              </td>
+                              <td className="py-1.5 px-2">
+                                <div className="font-medium text-foreground leading-tight">
+                                  {d.namaDesa}
+                                </div>
+                                <div className="text-[10px] font-mono text-muted-foreground">
+                                  {d.kodeDesa}
+                                </div>
+                              </td>
+                              <td className="py-1.5 px-2 w-28">
+                                <Input
+                                  type="number"
+                                  min="0"
+                                  step="any"
+                                  disabled={!!monthLocked}
+                                  value={formDesaValues[d.id] ?? ""}
+                                  placeholder="0"
+                                  onChange={(e) =>
+                                    setFormDesaValues((prev) => ({
+                                      ...prev,
+                                      [d.id]: e.target.value,
+                                    }))
+                                  }
+                                  className="h-8 text-right text-xs font-semibold tabular-nums"
+                                />
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    )}
+                  </div>
+                  <div className="rounded-lg border border-primary/25 bg-primary/5 px-3 py-2 flex items-center justify-between text-xs">
+                    <span className="text-muted-foreground">
+                      Akumulasi {monthNames[form.bulan - 1]} (otomatis)
+                    </span>
+                    <strong className="font-mono text-sm text-primary tabular-nums">
+                      {number(formDesaTotal)}
+                    </strong>
+                  </div>
+                </div>
+              ) : (
               <div className="field grid min-w-0 max-w-full gap-2">
                 <Label htmlFor="value">
                   {form.mode === "target"
@@ -1217,6 +1388,7 @@ export default function Capaian({
                   </div>
                 )}
               </div>
+              )}
               {(form.mode === "target" ? targetLocked : monthLocked) && (
                 <p role="status" className="text-xs text-muted-foreground">Data sudah diverifikasi. Hubungi Admin Dinkes atau penanggung jawab indikator untuk koreksi.</p>
               )}
@@ -1656,6 +1828,17 @@ export default function Capaian({
           )}
         </SheetContent>
       </Sheet>
+      )}
+      {!money && (
+        <DesaCapaianDialog
+          open={!!desaModal}
+          onOpenChange={(open) => {
+            if (!open) setDesaModal(null);
+          }}
+          capaianId={desaModal?.capaianId ?? null}
+          initialBulan={desaModal?.bulan}
+          readOnly={desaModal?.readOnly ?? readOnly}
+        />
       )}
     </>
   );
