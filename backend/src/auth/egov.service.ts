@@ -46,6 +46,9 @@ const FIELDS = `u.id AS "egovId",
 @Injectable()
 export class EgovService implements OnModuleDestroy {
   private pool?: Pool;
+  private usernameCache = new Map<string, { value: string | null; exp: number }>();
+  private unitKerjaCache = new Map<string, { value: { id: string; unitKerja: string; instansiId: string }[]; exp: number }>();
+  private pegawaiDinkesCountCache?: { value: number; exp: number };
 
   private connection() {
     if (
@@ -61,7 +64,8 @@ export class EgovService implements OnModuleDestroy {
       port: Number(process.env.EGOV_DB_PORT || 3306),
       user: process.env.EGOV_DB_USER,
       password: process.env.EGOV_DB_PASSWORD,
-      connectionLimit: 5,
+      connectionLimit: 10,
+      queueLimit: 20,
       connectTimeout: 8000,
       multipleStatements: false,
     }));
@@ -69,10 +73,11 @@ export class EgovService implements OnModuleDestroy {
 
   private async read(sql: string, params: unknown[] = []) {
     try {
-      const [rows] = await this.connection().query<RowDataPacket[]>(
+      const [rows] = await this.connection().query<RowDataPacket[]>({
         sql,
-        params,
-      );
+        values: params,
+        timeout: 15000,
+      });
       return rows;
     } catch (e) {
       if (e instanceof ServiceUnavailableException) throw e;
@@ -150,6 +155,9 @@ export class EgovService implements OnModuleDestroy {
 
   async getUnitKerjaList(instansiId = DINKES_INSTANSI_ID) {
     const targetInstansi = instansiId && instansiId !== "all" ? instansiId : DINKES_INSTANSI_ID;
+    const cached = this.unitKerjaCache.get(targetInstansi);
+    if (cached && cached.exp > Date.now()) return cached.value;
+
     const rows = await this.read(
       `SELECT id, unit_kerja AS unitKerja, instansi AS instansiId 
        FROM simpeg.unit_kerja 
@@ -157,11 +165,16 @@ export class EgovService implements OnModuleDestroy {
        ORDER BY unit_kerja ASC`,
       [targetInstansi],
     );
-    return rows.map((r) => ({
+    const result = rows.map((r) => ({
       id: String(r.id),
       unitKerja: String(r.unitKerja),
       instansiId: String(r.instansiId),
     }));
+    this.unitKerjaCache.set(targetInstansi, {
+      value: result,
+      exp: Date.now() + 10 * 60 * 1000,
+    });
+    return result;
   }
 
   async getDirectory(params: {
@@ -208,10 +221,6 @@ export class EgovService implements OnModuleDestroy {
     const whereStr = whereClauses.join(" AND ");
 
     const countSql = `SELECT COUNT(DISTINCT b.nip) AS total ${FROM} WHERE ${whereStr}`;
-    const countRows = await this.read(countSql, queryParams);
-    const total = Number(countRows[0]?.total || 0);
-    const totalPages = Math.ceil(total / limit) || 1;
-
     const dataSql = `
       SELECT ${FIELDS}
       ${FROM}
@@ -228,7 +237,12 @@ export class EgovService implements OnModuleDestroy {
       LIMIT ?, ?
     `;
 
-    const dataRows = await this.read(dataSql, [...queryParams, offset, limit]);
+    const [countRows, dataRows] = await Promise.all([
+      this.read(countSql, queryParams),
+      this.read(dataSql, [...queryParams, offset, limit]),
+    ]);
+    const total = Number(countRows[0]?.total || 0);
+    const totalPages = Math.ceil(total / limit) || 1;
 
     const data: PegawaiDirectoryItem[] = dataRows.map((r) => ({
       egovId: r.egovId ? String(r.egovId) : null,
@@ -263,39 +277,70 @@ export class EgovService implements OnModuleDestroy {
     );
     if (cleanNips.length === 0) return new Map();
 
-    const placeholders = cleanNips.map(() => "?").join(",");
+    const now = Date.now();
+    const map = new Map<string, string>();
+    const missing: string[] = [];
+
+    for (const nip of cleanNips) {
+      const cached = this.usernameCache.get(nip);
+      if (cached && cached.exp > now) {
+        if (cached.value) map.set(nip, cached.value);
+      } else {
+        missing.push(nip);
+      }
+    }
+
+    if (missing.length === 0) return map;
+
+    const placeholders = missing.map(() => "?").join(",");
     try {
+      // Indexed direct lookup on egov.users (avoids full table scan from TRIM/REPLACE + OR join)
       const rows = await this.read(
-        `SELECT 
-          TRIM(REPLACE(u.nama_nip, ' ', '')) AS uNip,
-          TRIM(REPLACE(b.nip, ' ', '')) AS bNip,
-          u.username
+        `SELECT u.nama_nip AS uNip, u.username
          FROM egov.users u
-         LEFT JOIN simpeg.biodata b ON u.nama_nip = b.nip
-         WHERE TRIM(REPLACE(u.nama_nip, ' ', '')) IN (${placeholders})
-            OR TRIM(REPLACE(b.nip, ' ', '')) IN (${placeholders})`,
-        [...cleanNips, ...cleanNips],
+         WHERE u.nama_nip IN (${placeholders})`,
+        missing,
       );
 
-      const map = new Map<string, string>();
+      const ttl = 15 * 60 * 1000;
+      const found = new Set<string>();
       for (const r of rows) {
-        if (r.username) {
-          if (r.uNip) map.set(String(r.uNip), String(r.username));
-          if (r.bNip) map.set(String(r.bNip), String(r.username));
+        const key = r.uNip ? String(r.uNip).trim().replace(/\s+/g, "") : "";
+        const username = r.username ? String(r.username) : null;
+        if (key && username) {
+          map.set(key, username);
+          this.usernameCache.set(key, { value: username, exp: now + ttl });
+          found.add(key);
+        }
+      }
+      for (const nip of missing) {
+        if (!found.has(nip)) {
+          this.usernameCache.set(nip, { value: null, exp: now + 5 * 60 * 1000 });
         }
       }
       return map;
     } catch {
-      return new Map();
+      return map;
     }
   }
 
   async countPegawaiDinkes(): Promise<number> {
+    if (
+      this.pegawaiDinkesCountCache &&
+      this.pegawaiDinkesCountCache.exp > Date.now()
+    ) {
+      return this.pegawaiDinkesCountCache.value;
+    }
     const rows = await this.read(
       `SELECT COUNT(DISTINCT b.nip) AS total ${FROM} WHERE b.nip IS NOT NULL AND TRIM(b.nip) != '' AND i.id = ?`,
       [DINKES_INSTANSI_ID],
     );
-    return Number(rows[0]?.total || 0);
+    const total = Number(rows[0]?.total || 0);
+    this.pegawaiDinkesCountCache = {
+      value: total,
+      exp: Date.now() + 10 * 60 * 1000,
+    };
+    return total;
   }
 
   async getKecamatanKonsel() {
@@ -651,10 +696,17 @@ export class EgovService implements OnModuleDestroy {
 
   async profile(nip: string) {
     const cleanNip = nip.trim().replace(/\s+/g, "");
-    const rows = await this.read(
-      `SELECT ${FIELDS} ${FROM} WHERE REPLACE(b.nip, ' ', '') = ? OR u.nama_nip = ? OR u.username = ? LIMIT 1`,
-      [cleanNip, cleanNip, cleanNip],
+    // Fast indexed lookup first to avoid full table scans on simpeg.biodata/egov.users
+    let rows = await this.read(
+      `SELECT ${FIELDS} ${FROM} WHERE b.nip = ? LIMIT 1`,
+      [cleanNip],
     );
+    if (!rows[0]) {
+      rows = await this.read(
+        `SELECT ${FIELDS} ${FROM} WHERE REPLACE(b.nip, ' ', '') = ? OR u.nama_nip = ? OR u.username = ? LIMIT 1`,
+        [cleanNip, cleanNip, cleanNip],
+      );
+    }
     if (!rows[0])
       throw new UnauthorizedException(
         "Pegawai tidak ditemukan pada eGov/Simpeg.",

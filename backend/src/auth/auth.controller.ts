@@ -36,7 +36,7 @@ export class AuthController {
   }
   @Public()
   @Post("login")
-  @Throttle({ default: { limit: 5, ttl: 60000 } })
+  @Throttle({ default: { limit: 8, ttl: 60000 } })
   async login(
     @Body() body: unknown,
     @Res({ passthrough: true }) res: Response,

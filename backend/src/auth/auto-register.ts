@@ -307,3 +307,34 @@ export async function ensureSimpegPejabatUsers(
   const seksiChanged = await ensureKepalaSeksiUsers(db, egov);
   return bidangChanged + seksiChanged;
 }
+
+const PEJABAT_SYNC_TTL_MS = 10 * 60 * 1000;
+let lastPejabatSyncAt = 0;
+let inFlightPejabatSync: Promise<number> | null = null;
+
+/**
+ * Throttled & single-flight wrapper for request handlers so listing/filtering
+ * users never blocks on remote SIMPEG syncs on every request.
+ */
+export function ensureSimpegPejabatUsersCached(
+  db: PrismaService,
+  egov: EgovService,
+  ttlMs = PEJABAT_SYNC_TTL_MS,
+): Promise<number> {
+  const now = Date.now();
+  if (lastPejabatSyncAt > 0 && now - lastPejabatSyncAt < ttlMs) {
+    return Promise.resolve(0);
+  }
+  if (inFlightPejabatSync) {
+    return inFlightPejabatSync;
+  }
+  inFlightPejabatSync = ensureSimpegPejabatUsers(db, egov)
+    .then((changed) => {
+      lastPejabatSyncAt = Date.now();
+      return changed;
+    })
+    .finally(() => {
+      inFlightPejabatSync = null;
+    });
+  return inFlightPejabatSync;
+}

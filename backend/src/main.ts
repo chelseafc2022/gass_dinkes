@@ -16,6 +16,8 @@ async function bootstrap() {
   )
     throw new Error("JWT_ACCESS_SECRET harus diisi minimal 32 karakter.");
   const app = await NestFactory.create(AppModule);
+  // Trust first reverse proxy (Nginx/Hestia) so rate limiting uses the real client IP
+  app.getHttpAdapter().getInstance().set("trust proxy", 1);
   app.setGlobalPrefix("api");
   app.use(helmet());
   app.use(cookieParser());

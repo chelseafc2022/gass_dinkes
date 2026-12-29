@@ -2,7 +2,8 @@ import { Module, Controller, Get } from "@nestjs/common";
 import { ConfigModule } from "@nestjs/config";
 import { JwtModule } from "@nestjs/jwt";
 import { APP_GUARD } from "@nestjs/core";
-import { ThrottlerModule, ThrottlerGuard } from "@nestjs/throttler";
+import { ThrottlerModule } from "@nestjs/throttler";
+import { GassThrottlerGuard } from "./auth/gass-throttler.guard";
 import { PrismaService } from "./prisma/prisma.service";
 import { AccessGuard, Public } from "./auth/security";
 import { AuthController } from "./auth/auth.controller";
@@ -28,7 +29,7 @@ class HealthController {
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
     JwtModule.register({}),
-    ThrottlerModule.forRoot([{ ttl: 60000, limit: 120 }]),
+    ThrottlerModule.forRoot([{ ttl: 60000, limit: 600 }]),
   ],
   controllers: [
     HealthController,
@@ -48,7 +49,7 @@ class HealthController {
     ReportsService,
     NotificationsService,
     LaunchService,
-    { provide: APP_GUARD, useClass: ThrottlerGuard },
+    { provide: APP_GUARD, useClass: GassThrottlerGuard },
     { provide: APP_GUARD, useClass: AccessGuard },
   ],
 })

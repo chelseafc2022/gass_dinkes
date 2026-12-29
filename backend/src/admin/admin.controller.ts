@@ -13,7 +13,7 @@ import {
 import { z } from "zod";
 import { CurrentUser, Menu } from "../auth/security";
 import { EgovService } from "../auth/egov.service";
-import { ensureSimpegPejabatUsers } from "../auth/auto-register";
+import { ensureSimpegPejabatUsersCached } from "../auth/auto-register";
 import { PrismaService } from "../prisma/prisma.service";
 import type { Actor } from "../common/policy";
 import {
@@ -262,7 +262,7 @@ export class AdminController {
   }
 
   @Menu("pengguna") @Get("users/stats") async stats() {
-    await ensureSimpegPejabatUsers(this.db, this.egov);
+    await ensureSimpegPejabatUsersCached(this.db, this.egov);
     const [totalPegawai, totalActiveUsers, totalUsersInDb, unitKerjaList] =
       await Promise.all([
         this.egov.countPegawaiDinkes(),
@@ -294,7 +294,7 @@ export class AdminController {
     @Query("page") pageRaw?: string,
     @Query("limit") limitRaw?: string,
   ) {
-    await ensureSimpegPejabatUsers(this.db, this.egov);
+    await ensureSimpegPejabatUsersCached(this.db, this.egov);
     const where: any = {};
     if (search && search.trim() !== "") {
       const s = search.trim();
