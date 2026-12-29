@@ -19,6 +19,7 @@ import { ManualBookController } from "./admin/manual-book.controller";
 import { NotificationsService } from "./notifications/notifications.service";
 import { LaunchController } from "./launch/launch.controller";
 import { LaunchService } from "./launch/launch.service";
+import { DesaController } from "./desa/desa.controller";
 @Controller("health")
 class HealthController {
   @Public() @Get() health() {
@@ -34,6 +35,7 @@ class HealthController {
   controllers: [
     HealthController,
     AuthController,
+    DesaController,
     MasterController,
     ReportsController,
     AdminController,

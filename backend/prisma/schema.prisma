@@ -178,6 +178,7 @@ model Kecamatan {
   kodeKecamatan String   @unique
   namaKecamatan String
   faskes        Faskes[]
+  desa          Desa[]
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 }
@@ -189,11 +190,30 @@ model Faskes {
   jenisFaskes     String            @default("PUSKESMAS") // PUSKESMAS, KLINIK, RUMAH_SAKIT, LABORATORIUM
   alamat          String?
   kecamatan       Kecamatan         @relation(fields: [kecamatanId], references: [id])
+  desaBinaan      Desa[]
   users           User[]
   capaianKinerja  CapaianKinerja[]
   capaianKeuangan CapaianKeuangan[]
   createdAt       DateTime          @default(now())
   updatedAt       DateTime          @updatedAt
+}
+
+model Desa {
+  id                  String               @id @default(cuid())
+  kecamatanId         String
+  faskesId            String?
+  kodeDesa            String               @unique // KDEPUM dari BIG (mis. 74.05.05.2022)
+  namaDesa            String
+  isKelurahan         Boolean              @default(false)
+  egovDesKelId        Int?
+  kecamatan           Kecamatan            @relation(fields: [kecamatanId], references: [id])
+  faskes              Faskes?              @relation(fields: [faskesId], references: [id], onDelete: SetNull)
+  capaianKinerjaDesa  CapaianKinerjaDesa[]
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+
+  @@index([kecamatanId])
+  @@index([faskesId])
 }
 
 // ==========================================
@@ -248,12 +268,42 @@ model CapaianKinerja {
 
   isValidated   Boolean    @default(false)
   verifikasiBulanan VerifikasiKinerjaBulanan[]
+  rincianDesa   CapaianKinerjaDesa[]
   indikator     Indikator  @relation(fields: [indikatorId], references: [id], onDelete: Restrict)
   faskes        Faskes     @relation(fields: [faskesId], references: [id], onDelete: Restrict)
   createdAt     DateTime   @default(now())
   updatedAt     DateTime   @updatedAt
 
   @@unique([indikatorId, faskesId, tahun])
+}
+
+model CapaianKinerjaDesa {
+  id            String         @id @default(cuid())
+  capaianId     String
+  desaId        String
+  targetDesa    Float          @default(0)
+
+  // Realisasi Tiap Bulan (Januari s/d Desember) per Desa/Kelurahan
+  capaianJan    Float          @default(0)
+  capaianFeb    Float          @default(0)
+  capaianMar    Float          @default(0)
+  capaianApr    Float          @default(0)
+  capaianMei    Float          @default(0)
+  capaianJun    Float          @default(0)
+  capaianJul    Float          @default(0)
+  capaianAgs    Float          @default(0)
+  capaianSep    Float          @default(0)
+  capaianOkt    Float          @default(0)
+  capaianNov    Float          @default(0)
+  capaianDes    Float          @default(0)
+
+  capaian       CapaianKinerja @relation(fields: [capaianId], references: [id], onDelete: Cascade)
+  desa          Desa           @relation(fields: [desaId], references: [id], onDelete: Restrict)
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  @@unique([capaianId, desaId])
+  @@index([desaId])
 }
 
 model CapaianKeuangan {
