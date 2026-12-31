@@ -26,6 +26,7 @@ import {
 import { write, errorText } from "../core/api";
 import { queryClient } from "../core/query";
 import { useReports, useOptions } from "../features/reports/hooks";
+import { DesaBreakdownSection } from "../features/reports/DesaBreakdownSection";
 import {
   deleteDraft,
   deleteMatchingDraft,
@@ -146,6 +147,18 @@ export default function ReportForm() {
     (r) =>
       (r.indikatorId ?? r.subKegiatanId) === entity && r.faskesId === facility,
   );
+  const activeAvailable = query.data?.available.find((e) => e.id === entity);
+  const cutoffDay =
+    kind === "kinerja"
+      ? (row?.indikator?.batasTanggalInput ??
+        activeAvailable?.batasTanggalInput ??
+        null)
+      : null;
+  const isPuskesmasKinerja =
+    kind === "kinerja" &&
+    !!row?.id &&
+    (row?.faskes?.jenisFaskes === "PUSKESMAS" ||
+      user?.role === "OPERATOR_PUSKESMAS");
   const label =
     draft?.label ??
     query.data?.available.find((e) => e.id === entity)?.namaIndikator ??
@@ -327,6 +340,12 @@ export default function ReportForm() {
           subtitle={`${months[month - 1]} ${year}`}
         />
         <Badge text={`${draft ? "DRAF LOKAL" : params.id ? "KOREKSI LAPORAN" : "LAPORAN BARU"} • ${months[month - 1]} ${year}`} />
+        {cutoffDay != null && (
+          <Badge
+            tone="warning"
+            text={`Batas input khusus indikator ini: tgl ${cutoffDay} bulan berikutnya`}
+          />
+        )}
         {draft ? (
           <Card>
             <Text style={styles.h2}>{label}</Text>
@@ -464,6 +483,14 @@ export default function ReportForm() {
           />
           <Message text="Draf tidak dikirim otomatis. Bila laporan berubah di server, buka ulang laporan terbaru untuk melakukan koreksi." />
         </Card>
+        {isPuskesmasKinerja && row?.id && !draft && (
+          <DesaBreakdownSection
+            capaianId={row.id}
+            month={month}
+            locked={locked}
+            onSaved={(total) => setValue(String(total))}
+          />
+        )}
       </Page>
     </KeyboardAvoidingView>
   );

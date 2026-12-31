@@ -1,10 +1,11 @@
 import { FlashList } from "@shopify/flash-list";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronDown, ChevronUp, SlidersHorizontal } from "lucide-react-native";
+import { ChevronDown, ChevronUp, Landmark, ArrowRight, SlidersHorizontal } from "lucide-react-native";
+import { router } from "expo-router";
 import { useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { api, errorText } from "../../core/api";
-import { currentPeriod, months } from "../../core/domain";
+import { allowed, currentPeriod, months, type BludResponse } from "../../core/domain";
 import { useSession } from "../../core/session";
 import { colors } from "../../core/theme";
 import { Button, EmptyState, Loading, Message, Select } from "../../components/ui";
@@ -207,6 +208,18 @@ export default function DashboardView({ executive = false }: { executive?: boole
     enabled: !!user,
   });
 
+  const canSeeBlud = !!user && (allowed(user, "capaian_keuangan") || user.role === "KEPALA_DINAS");
+  const bludQuery = useQuery({
+    queryKey: ["dashboard-blud", user?.id, year, facility],
+    queryFn: ({ signal }) =>
+      api<BludResponse>(
+        `/blud?tahun=${year}${user?.role !== "OPERATOR_PUSKESMAS" && facility ? `&faskesId=${encodeURIComponent(facility)}` : ""}`,
+        { signal },
+      ),
+    enabled: canSeeBlud,
+    staleTime: 2 * 60_000,
+  });
+
   const data = query.data;
   const threshold = useMemo(() => data?.threshold ?? { hijauMin: 80, kuningMin: 50 }, [data]);
   const summary = data?.summary;
@@ -375,7 +388,58 @@ export default function DashboardView({ executive = false }: { executive?: boole
             </View>
           </View>
 
-          {/* 5. Faskes perlu pembinaan (pimpinan / dinas) */}
+          {/* 5. Ringkasan Realisasi BLUD (Pendapatan vs Belanja) */}
+          {canSeeBlud && (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => router.push("/blud" as never)}
+              style={({ pressed }) => [st.card, pressed && { opacity: 0.75 }]}
+            >
+              <View style={st.rowTop}>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flex: 1 }}>
+                  <Landmark size={16} color={colors.primary} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={st.section}>Realisasi BLUD ({year})</Text>
+                    <Text style={st.caption}>Pendapatan & belanja terpisah dari Sub Kegiatan</Text>
+                  </View>
+                </View>
+                <ArrowRight size={16} color={colors.primary} />
+              </View>
+              {bludQuery.data?.summary ? (
+                <View style={{ flexDirection: "row", gap: 8 }}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={st.meta}>Pendapatan</Text>
+                    <Text style={{ fontSize: 13.5, fontWeight: "800", color: colors.primary, fontVariant: ["tabular-nums"] }}>
+                      {rupiah(bludQuery.data.summary.totalPendapatan)}
+                    </Text>
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={st.meta}>Belanja</Text>
+                    <Text style={{ fontSize: 13.5, fontWeight: "800", color: "#0284C7", fontVariant: ["tabular-nums"] }}>
+                      {rupiah(bludQuery.data.summary.totalBelanja)}
+                    </Text>
+                  </View>
+                  <View style={{ flex: 1, alignItems: "flex-end" }}>
+                    <Text style={st.meta}>Sisa Saldo</Text>
+                    <Text
+                      style={{
+                        fontSize: 13.5,
+                        fontWeight: "800",
+                        color: bludQuery.data.summary.sisaSaldo < 0 ? colors.danger : "#15803D",
+                        fontVariant: ["tabular-nums"],
+                      }}
+                    >
+                      {rupiah(bludQuery.data.summary.sisaSaldo)}
+                    </Text>
+                  </View>
+                </View>
+              ) : (
+                <Text style={st.meta}>Ketuk untuk membuka rincian Pendapatan & Belanja BLUD.</Text>
+              )}
+            </Pressable>
+          )}
+
+          {/* 6. Faskes perlu pembinaan (pimpinan / dinas) */}
           {multiFaskes && weakFacilities.length > 0 && (
             <View style={st.card}>
               <Text accessibilityRole="header" style={st.section}>Faskes perlu pembinaan</Text>

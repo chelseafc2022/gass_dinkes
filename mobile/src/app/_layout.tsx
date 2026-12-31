@@ -84,6 +84,7 @@ function Routes() {
         <Stack.Protected guard={!!user}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="report" />
+          <Stack.Screen name="blud" />
         </Stack.Protected>
       </Stack>
       {!active && (

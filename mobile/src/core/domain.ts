@@ -79,7 +79,8 @@ export type Report = {
   subKegiatanId?: string;
   label: string;
   faskesId: string;
-  faskes: { namaFaskes: string };
+  faskes: { namaFaskes: string; jenisFaskes?: string };
+  indikator?: { batasTanggalInput?: number | null };
   tahun: number;
   target: number;
   persentase: number;
@@ -94,14 +95,79 @@ export type Report = {
 } & Record<(typeof monthKeys)[number], number>;
 export type Reports = {
   data: Report[];
-  available: { id: string; namaIndikator?: string; namaSubKegiatan?: string }[];
+  available: {
+    id: string;
+    namaIndikator?: string;
+    namaSubKegiatan?: string;
+    batasTanggalInput?: number | null;
+  }[];
   months: { bulan: number; open: boolean }[];
 };
 export type Options = {
-  faskes?: { id: string; namaFaskes: string }[];
+  faskes?: { id: string; namaFaskes: string; jenisFaskes?: string }[];
   bidang?: { id: string; namaBidang: string }[];
   bidangs?: { id: string; namaBidang: string }[];
   seksi?: { id: string; namaSeksi: string; bidangId?: string }[];
+};
+export type BludMonthKey =
+  | "jan"
+  | "feb"
+  | "mar"
+  | "apr"
+  | "mei"
+  | "jun"
+  | "jul"
+  | "ags"
+  | "sep"
+  | "okt"
+  | "nov"
+  | "des";
+export const bludMonthKeys: { key: BludMonthKey; label: string }[] = [
+  { key: "jan", label: "Januari" },
+  { key: "feb", label: "Februari" },
+  { key: "mar", label: "Maret" },
+  { key: "apr", label: "April" },
+  { key: "mei", label: "Mei" },
+  { key: "jun", label: "Juni" },
+  { key: "jul", label: "Juli" },
+  { key: "ags", label: "Agustus" },
+  { key: "sep", label: "September" },
+  { key: "okt", label: "Oktober" },
+  { key: "nov", label: "November" },
+  { key: "des", label: "Desember" },
+];
+export type BludSeries = {
+  jenis: "PENDAPATAN" | "BELANJA";
+  target: number;
+  total: number;
+  persen: number;
+  catatan: string | null;
+} & Record<BludMonthKey, number>;
+export type BludRow = {
+  faskesId: string;
+  namaFaskes: string;
+  jenisFaskes: string;
+  namaKecamatan: string;
+  pendapatan: BludSeries;
+  belanja: BludSeries;
+  sisaSaldo: number;
+  rasioBelanja: number;
+};
+export type BludResponse = {
+  tahun: number;
+  summary: {
+    totalFaskes: number;
+    faskesSudahInput: number;
+    totalTargetPendapatan: number;
+    totalPendapatan: number;
+    persenPendapatan: number;
+    totalTargetBelanja: number;
+    totalBelanja: number;
+    persenBelanja: number;
+    rasioBelanja: number;
+    sisaSaldo: number;
+  };
+  data: BludRow[];
 };
 export const canWrite = (u: User) => u.role !== "KEPALA_DINAS";
 export const canVerify = (u: User) =>
