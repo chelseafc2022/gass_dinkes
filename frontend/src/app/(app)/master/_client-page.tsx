@@ -796,6 +796,14 @@ export default function Master({
                     Sub Kegiatan: {row.original.subKegiatan.namaSubKegiatan}
                   </p>
                 )}
+                {row.original.batasTanggalInput != null && (
+                  <Badge
+                    variant="outline"
+                    className="mt-1 text-[10px] px-1.5 py-0 h-5 bg-amber-500/10 text-amber-800 dark:text-amber-300 border-amber-500/30 font-medium"
+                  >
+                    Batas input tgl {row.original.batasTanggalInput}
+                  </Badge>
+                )}
               </div>
             ),
           },
@@ -2120,8 +2128,10 @@ export default function Master({
                   <Input
                     id={f.key}
                     type={f.type === "number" ? "number" : "text"}
-                    step="any"
-                    min={f.type === "number" ? 0 : undefined}
+                    step={f.step ?? "any"}
+                    min={f.min ?? (f.type === "number" ? 0 : undefined)}
+                    max={f.max}
+                    placeholder={f.placeholder}
                     required={f.required}
                     value={form[f.key] ?? ""}
                     onChange={(e) =>
@@ -2129,7 +2139,9 @@ export default function Master({
                         ...form,
                         [f.key]:
                           f.type === "number"
-                            ? Number(e.target.value)
+                            ? e.target.value === ""
+                              ? null
+                              : Number(e.target.value)
                             : e.target.value,
                       })
                     }

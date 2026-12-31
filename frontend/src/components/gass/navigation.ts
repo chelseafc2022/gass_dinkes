@@ -19,6 +19,7 @@ import {
   Network,
   BookOpen,
   Map as MapIcon,
+  Landmark,
 } from "lucide-react";
 export const navigation = [
   {
@@ -47,6 +48,13 @@ export const navigation = [
     title: "Capaian keuangan",
     href: "/capaian/keuangan",
     icon: Wallet,
+    group: "MONITORING",
+  },
+  {
+    key: "capaian_keuangan",
+    title: "Realisasi BLUD",
+    href: "/blud",
+    icon: Landmark,
     group: "MONITORING",
   },
   {

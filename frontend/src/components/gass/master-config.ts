@@ -6,6 +6,10 @@ export interface Field {
   source?: string;
   options?: string[];
   default?: any;
+  min?: number;
+  max?: number;
+  step?: number | "any";
+  placeholder?: string;
 }
 export const masterConfig: Record<
   string,
@@ -154,6 +158,15 @@ export const masterConfig: Record<
         options: ["IKK", "IKU", "SPM", "INDIKATOR_PROGRAM"],
         default: "SPM",
         required: true,
+      },
+      {
+        key: "batasTanggalInput",
+        label: "Batas tanggal input khusus (opsional, tgl 1–28 bulan berikutnya)",
+        type: "number",
+        min: 1,
+        max: 28,
+        step: 1,
+        placeholder: "Kosongkan untuk ikut aturan global (mis. isi 10 untuk HIV)",
       },
       {
         key: "seksiIds",
