@@ -8,8 +8,10 @@ import {
   onlineManager,
 } from "@tanstack/react-query";
 import * as Network from "expo-network";
-import { preventScreenCaptureAsync, allowScreenCaptureAsync } from "expo-screen-capture";
-import { SafeAreaProvider } from "react-native-safe-area-context";
+import {
+  SafeAreaProvider,
+  initialWindowMetrics,
+} from "react-native-safe-area-context";
 import { Image } from "expo-image";
 import { queryClient } from "../core/query";
 import { SessionProvider, useSession } from "../core/session";
@@ -20,17 +22,6 @@ function Routes() {
   const { user, loading } = useSession();
   const [active, setActive] = useState(AppState.currentState === "active");
   const [online, setOnline] = useState(true);
-
-  useEffect(() => {
-    if (!__DEV__) {
-      void preventScreenCaptureAsync().catch(() => {});
-      return () => {
-        void allowScreenCaptureAsync().catch(() => {});
-      };
-    } else {
-      void allowScreenCaptureAsync().catch(() => {});
-    }
-  }, []);
   useEffect(() => {
     const app = AppState.addEventListener("change", (s) => {
       setActive(s === "active");
@@ -92,14 +83,7 @@ function Routes() {
         </Stack.Protected>
         <Stack.Protected guard={!!user}>
           <Stack.Screen name="(tabs)" />
-          <Stack.Screen
-            name="report"
-            options={{
-              headerShown: true,
-              title: "Input laporan",
-              headerTintColor: colors.primary,
-            }}
-          />
+          <Stack.Screen name="report" />
         </Stack.Protected>
       </Stack>
       {!active && (
@@ -116,14 +100,14 @@ function Routes() {
         >
           <Image
             source={require("../../assets/logo-gass.webp")}
-            style={{ width: 150, height: 135 }}
+            style={{ width: 220, height: 96 }}
             contentFit="contain"
-            accessibilityLabel="GASS"
+            accessibilityLabel="SI - GASS"
           />
           <Text
-            style={{ color: colors.mint, fontSize: 13, fontWeight: "700", letterSpacing: 1.5 }}
+            style={{ color: colors.mint, fontSize: 12, fontWeight: "700", letterSpacing: 1.2, textAlign: "center", paddingHorizontal: 24 }}
           >
-            GERAK AKSI SEHAT SETARA
+            SISTEM INFORMASI GERAK AKSI SEHAT SETARA (SI - GASS)
           </Text>
         </View>
       )}
@@ -132,7 +116,7 @@ function Routes() {
 }
 export default function RootLayout() {
   return (
-    <SafeAreaProvider>
+    <SafeAreaProvider initialMetrics={initialWindowMetrics}>
       <QueryClientProvider client={queryClient}>
         <SessionProvider>
           <StatusBar style="dark" />

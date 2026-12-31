@@ -51,4 +51,5 @@ test("leadership is read only and only reviewers can verify", () => {
   assert.equal(canVerify(user), false);
   assert.equal(canVerify({ ...user, role: "OPERATOR_PUSKESMAS" }), false);
   assert.equal(canVerify({ ...user, role: "AKUN_BIDANG" }), true);
+  assert.equal(canVerify({ ...user, role: "AKUN_SEKSI" }), true);
 });

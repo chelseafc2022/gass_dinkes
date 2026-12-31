@@ -2,6 +2,7 @@ import { z } from "zod";
 export const roles = [
   "ADMIN_DINKES",
   "AKUN_BIDANG",
+  "AKUN_SEKSI",
   "OPERATOR_PUSKESMAS",
   "KEPALA_DINAS",
 ] as const;
@@ -10,9 +11,26 @@ export const userSchema = z.object({
   name: z.string(),
   role: z.enum(roles),
   permissions: z.array(z.string()),
-  faskesId: z.string().nullable(),
-  bidangId: z.string().nullable(),
+  faskesId: z.string().nullable().optional(),
+  bidangId: z.string().nullable().optional(),
+  seksiId: z.string().nullable().optional(),
   faskes: z.object({ namaFaskes: z.string() }).nullable().optional(),
+  bidang: z
+    .object({
+      id: z.string().optional(),
+      namaBidang: z.string(),
+      kodeBidang: z.string().optional().nullable(),
+    })
+    .nullable()
+    .optional(),
+  seksi: z
+    .object({
+      id: z.string().optional(),
+      namaSeksi: z.string(),
+      kodeSeksi: z.string().optional().nullable(),
+    })
+    .nullable()
+    .optional(),
 });
 export type User = z.infer<typeof userSchema>;
 export type Kind = "kinerja" | "keuangan";
@@ -80,12 +98,14 @@ export type Reports = {
   months: { bulan: number; open: boolean }[];
 };
 export type Options = {
-  faskes: { id: string; namaFaskes: string }[];
-  bidangs: { id: string; namaBidang: string }[];
+  faskes?: { id: string; namaFaskes: string }[];
+  bidang?: { id: string; namaBidang: string }[];
+  bidangs?: { id: string; namaBidang: string }[];
+  seksi?: { id: string; namaSeksi: string; bidangId?: string }[];
 };
 export const canWrite = (u: User) => u.role !== "KEPALA_DINAS";
 export const canVerify = (u: User) =>
-  ["ADMIN_DINKES", "AKUN_BIDANG"].includes(u.role);
+  ["ADMIN_DINKES", "AKUN_BIDANG", "AKUN_SEKSI"].includes(u.role);
 export const allowed = (u: User, menu: string) => u.permissions.includes(menu);
 export function decimal(value: string): number {
   if (!/^\d+(?:[.,]\d{1,2})?$/.test(value.trim()))

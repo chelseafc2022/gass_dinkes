@@ -59,7 +59,7 @@ export default function Login() {
                 <Text accessibilityRole="header" style={s.title}>Masuk ke GASS</Text>
                 {!keyboardOpen && <Text style={s.caption}>Pelayanan dekat. Data akurat.</Text>}
               </View>
-              <Field label="Username / NIP" value={identifier} onChangeText={(v) => { setIdentifier(v); setError(""); }} autoCapitalize="none" autoCorrect={false} spellCheck={false} autoComplete="username" maxLength={100} placeholder="Masukkan username atau NIP" editable={!busy} />
+              <Field label="Username" value={identifier} onChangeText={(v) => { setIdentifier(v); setError(""); }} autoCapitalize="none" autoCorrect={false} spellCheck={false} autoComplete="username" maxLength={100} placeholder="Masukkan username atau NIP" editable={!busy} />
               <Field label="Kata sandi" value={password} onChangeText={(v) => { setPassword(v); setError(""); }} secureTextEntry={!visible} autoCapitalize="none" autoCorrect={false} spellCheck={false} autoComplete="current-password" textContentType="password" maxLength={200} placeholder="Masukkan kata sandi" editable={!busy} returnKeyType="go" onSubmitEditing={() => void submit()}
                 rightAccessory={<Pressable accessibilityRole="button" accessibilityLabel={visible ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"} onPress={() => setVisible(!visible)} style={s.eye}><Icon name={visible ? "eyeOff" : "eye"} size={19} /></Pressable>} />
               {outerSpaces && <View style={s.warning}>
@@ -108,6 +108,6 @@ const s = StyleSheet.create({
   eye: { width: "100%", height: "100%", minHeight: 44, alignItems: "center", justifyContent: "center" },
   warning: { backgroundColor: "#FFF4D6", borderRadius: 8, paddingHorizontal: 10, paddingTop: 6 },
   warningText: { fontSize: 11, lineHeight: 16, color: "#805500" },
-  orbTop: { position: "absolute", width: 300, height: 300, borderRadius: 150, right: -160, top: -100, backgroundColor: "#D1FAE5", opacity: 0.8 },
-  orbBottom: { position: "absolute", width: 260, height: 260, borderRadius: 130, left: -170, bottom: -65, borderWidth: 36, borderColor: "#0F766E", opacity: 0.08 },
+  orbTop: { position: "absolute", width: 300, height: 300, borderRadius: 150, right: -160, top: -100, backgroundColor: "#E0F5F2", opacity: 0.85 },
+  orbBottom: { position: "absolute", width: 260, height: 260, borderRadius: 130, left: -170, bottom: -65, borderWidth: 36, borderColor: "#00A896", opacity: 0.1 },
 });

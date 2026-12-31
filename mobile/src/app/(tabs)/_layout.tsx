@@ -1,5 +1,6 @@
 import { Tabs } from "expo-router";
 import { View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BrandHeader, Icon } from "../../components/ui";
 import { useSession } from "../../core/session";
 import { allowed, canWrite, canVerify, currentPeriod } from "../../core/domain";
@@ -24,6 +25,8 @@ function usePendingCount() {
 export default function TabsLayout() {
   const { user } = useSession();
   const pending = usePendingCount();
+  const insets = useSafeAreaInsets();
+  const bottomInset = Math.max(insets.bottom, 8);
   if (!user) return null;
   const reports =
     allowed(user, "capaian_kinerja") || allowed(user, "capaian_keuangan");
@@ -37,7 +40,13 @@ export default function TabsLayout() {
         headerStyle: { backgroundColor: colors.white },
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.muted,
-        tabBarStyle: { backgroundColor: colors.white, borderTopColor: colors.border, paddingTop: 8 },
+        tabBarStyle: {
+          backgroundColor: colors.white,
+          borderTopColor: colors.border,
+          paddingTop: 8,
+          paddingBottom: bottomInset,
+          height: 58 + bottomInset,
+        },
         tabBarLabelStyle: { fontSize: 11, fontWeight: "600" },
         lazy: true,
         tabBarIcon: ({ color, focused }) => (

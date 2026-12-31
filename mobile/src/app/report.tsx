@@ -1,6 +1,16 @@
 import { useEffect, useState } from "react";
-import { Alert, KeyboardAvoidingView, Platform, Text } from "react-native";
+import {
+  Alert,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { ChevronLeft } from "lucide-react-native";
 import { useMutation } from "@tanstack/react-query";
 import { useSession } from "../core/session";
 import {
@@ -18,6 +28,7 @@ import { queryClient } from "../core/query";
 import { useReports, useOptions } from "../features/reports/hooks";
 import {
   deleteDraft,
+  deleteMatchingDraft,
   listDrafts,
   saveDraft,
   type Draft,
@@ -35,6 +46,7 @@ import {
   Select,
   styles,
 } from "../components/ui";
+import { colors as c } from "../core/theme";
 export default function ReportForm() {
   const params = useLocalSearchParams<{
     kind: string;
@@ -45,6 +57,7 @@ export default function ReportForm() {
     draft?: string;
   }>();
   const { user } = useSession();
+  const insets = useSafeAreaInsets();
   const kind: Kind = params.kind === "keuangan" ? "keuangan" : "kinerja";
   const year = Number(params.year);
   const month = Number(params.month);
@@ -58,6 +71,7 @@ export default function ReportForm() {
   const [draftLoading, setDraftLoading] = useState(params.draft !== undefined);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [syncing, setSyncing] = useState(false);
   const [baseline, setBaseline] = useState<string | null | undefined>(
     undefined,
   );
@@ -140,8 +154,17 @@ export default function ReportForm() {
     "Laporan";
   const mutation = useMutation({
     mutationFn: (input: ReportInput) => write(`/capaian/${kind}`, input),
-    onSuccess: async () => {
-      if (user && draft) await deleteDraft(user.id, draft.slot);
+    onSuccess: async (_res, sent) => {
+      if (user) {
+        if (draft) await deleteDraft(user.id, draft.slot);
+        await deleteMatchingDraft(user.id, {
+          kind,
+          entityId: sent.entityId,
+          faskesId: sent.faskesId,
+          tahun: sent.tahun,
+          bulan: sent.bulan,
+        });
+      }
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["reports"] }),
         queryClient.invalidateQueries({ queryKey: ["dashboard"] }),
@@ -186,11 +209,55 @@ export default function ReportForm() {
     user.role === "OPERATOR_PUSKESMAS" &&
     (row?.verifikasiBulanan.some((m) => m.bulan === month && m.isValidated) ||
       query.data?.months.find((m) => m.bulan === month)?.open === false);
+  const serverChanged =
+    !!query.data &&
+    baseline !== undefined &&
+    (row?.updatedAt ?? null) !== baseline;
+  const hasConflict =
+    serverChanged ||
+    error.toLowerCase().includes("berubah sejak dibuka");
+  async function syncWithServer() {
+    setSyncing(true);
+    setError("");
+    try {
+      const res = await query.refetch();
+      const latest = res.data?.data.find(
+        (r) =>
+          (r.indikatorId ?? r.subKegiatanId) === entity &&
+          r.faskesId === facility,
+      );
+      setBaseline(latest?.updatedAt ?? null);
+      if (latest && target === "") {
+        setTarget(String(latest.target));
+      }
+      Alert.alert(
+        "Data disinkronkan",
+        latest
+          ? "Versi terbaru dari server sudah dimuat. Silakan periksa nilai lalu kirim ulang."
+          : "Belum ada laporan di server untuk periode ini. Anda bisa langsung mengirim.",
+      );
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setSyncing(false);
+    }
+  }
+  async function removeCurrentDraft() {
+    if (!user || !draft) return;
+    try {
+      await deleteDraft(user.id, draft.slot);
+      await queryClient.invalidateQueries({ queryKey: ["drafts"] });
+      router.back();
+    } catch (e) {
+      setError(errorText(e));
+    }
+  }
   async function keep() {
     setSaving(true);
     setError("");
     try {
-      await saveDraft(user!.id, { kind, label, input: input() });
+      const saved = await saveDraft(user!.id, { kind, label, input: input() });
+      setDraft(saved);
       await queryClient.invalidateQueries({ queryKey: ["drafts"] });
       Alert.alert(
         "Draf tersimpan",
@@ -222,10 +289,39 @@ export default function ReportForm() {
   }
   return (
     <KeyboardAvoidingView
-      style={{ flex: 1 }}
+      style={{ flex: 1, backgroundColor: c.background }}
       behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
-      <Page>
+      <View
+        style={[
+          localStyles.header,
+          {
+            paddingTop:
+              Platform.OS === "android"
+                ? Math.max(insets.top, 24) + 10
+                : insets.top + 8,
+          },
+        ]}
+      >
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Kembali"
+          onPress={() => router.back()}
+          style={localStyles.backBtn}
+        >
+          <ChevronLeft size={22} color={c.text} />
+        </Pressable>
+        <Text style={localStyles.headerTitle} numberOfLines={1}>
+          Input Laporan
+        </Text>
+        <View style={localStyles.headerSpacer} />
+      </View>
+      <Page
+        contentContainerStyle={[
+          styles.content,
+          { paddingBottom: Math.max(insets.bottom, 20) + 16 },
+        ]}
+      >
         <Heading
           title={kind === "kinerja" ? "Capaian kinerja" : "Realisasi keuangan"}
           subtitle={`${months[month - 1]} ${year}`}
@@ -316,6 +412,43 @@ export default function ReportForm() {
               text="Bulan ini dikunci atau periode ditutup. Hubungi bidang/Admin Dinkes untuk koreksi."
             />
           )}
+          {hasConflict && (
+            <View style={localStyles.conflictBox}>
+              <Text style={localStyles.conflictTitle}>
+                Versi server sudah lebih baru
+              </Text>
+              <Text style={localStyles.conflictText}>
+                Laporan ini sudah terkirim atau diperbarui di server sejak draf dibuat. Muat ulang versi server agar bisa dikirim ulang tanpa konflik, atau hapus draf jika data di server sudah sesuai.
+              </Text>
+              <Button
+                secondary
+                title={syncing ? "Memuat ulang…" : "Muat ulang versi server"}
+                onPress={() => void syncWithServer()}
+                disabled={syncing || mutation.isPending}
+              />
+              {draft && (
+                <Button
+                  secondary
+                  title="Hapus draf ini"
+                  onPress={() =>
+                    Alert.alert(
+                      "Hapus draf?",
+                      "Pastikan data terbaru sudah tersimpan di server.",
+                      [
+                        { text: "Batal", style: "cancel" },
+                        {
+                          text: "Hapus",
+                          style: "destructive",
+                          onPress: () => void removeCurrentDraft(),
+                        },
+                      ],
+                    )
+                  }
+                  disabled={syncing || mutation.isPending}
+                />
+              )}
+            </View>
+          )}
           {!!error && <Message error text={error} />}
           <Section title="03 · Simpan laporan" subtitle="Periksa nilai sebelum mengirim untuk verifikasi." />
           <Button
@@ -335,3 +468,54 @@ export default function ReportForm() {
     </KeyboardAvoidingView>
   );
 }
+
+const localStyles = StyleSheet.create({
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
+    paddingHorizontal: 12,
+    paddingBottom: 12,
+    backgroundColor: c.white,
+    borderBottomWidth: 1,
+    borderBottomColor: c.border,
+  },
+  headerTitle: {
+    flex: 1,
+    fontSize: 16,
+    fontWeight: "700",
+    color: c.text,
+    textAlign: "center",
+  },
+  backBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: c.soft,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  headerSpacer: {
+    width: 36,
+    height: 36,
+  },
+  conflictBox: {
+    backgroundColor: "#FEF9C3",
+    borderWidth: 1,
+    borderColor: "#EAB308",
+    borderRadius: 12,
+    padding: 12,
+    gap: 8,
+  },
+  conflictTitle: {
+    fontSize: 13.5,
+    fontWeight: "700",
+    color: "#854D0E",
+  },
+  conflictText: {
+    fontSize: 12,
+    lineHeight: 17,
+    color: "#713F12",
+  },
+});

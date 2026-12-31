@@ -46,7 +46,7 @@ async function readDrafts(owner: string): Promise<Draft[]> {
 export function saveDraft(
   owner: string,
   draft: Omit<Draft, "slot" | "savedAt">,
-) {
+): Promise<Draft> {
   return serial(async () => {
     const existing = await readDrafts(owner);
     const match = existing.find(
@@ -66,20 +66,44 @@ export function saveDraft(
       throw new Error(
         "Penyimpanan penuh (30 draf). Kirim atau hapus draf terlebih dahulu.",
       );
-    const value = JSON.stringify(
-      schema.parse({
-        ...draft,
-        label: draft.label.slice(0, 160),
-        savedAt: Date.now(),
-      }),
-    );
+    const parsed = schema.parse({
+      ...draft,
+      label: draft.label.slice(0, 160),
+      savedAt: Date.now(),
+    });
+    const value = JSON.stringify(parsed);
     if (new TextEncoder().encode(value).length > 2000)
       throw new Error("Draf terlalu besar.");
     await SecureStore.setItemAsync(key(owner, slot), value, options);
+    return { ...parsed, slot };
   });
 }
 export const deleteDraft = (owner: string, slot: number) =>
   serial(() => SecureStore.deleteItemAsync(key(owner, slot)));
+export const deleteMatchingDraft = (
+  owner: string,
+  target: {
+    kind: Draft["kind"];
+    entityId: string;
+    faskesId: string;
+    tahun: number;
+    bulan: number;
+  },
+) =>
+  serial(async () => {
+    const existing = await readDrafts(owner);
+    const matches = existing.filter(
+      (d) =>
+        d.kind === target.kind &&
+        d.input.entityId === target.entityId &&
+        d.input.faskesId === target.faskesId &&
+        d.input.tahun === target.tahun &&
+        d.input.bulan === target.bulan,
+    );
+    for (const d of matches) {
+      await SecureStore.deleteItemAsync(key(owner, d.slot));
+    }
+  });
 export const clearDrafts = (owner: string) =>
   serial(async () => {
     for (let i = 0; i < slots; i++)

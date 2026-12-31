@@ -94,13 +94,13 @@ export function AnimatedSplashScreen({ onFinish }: { onFinish?: () => void }) {
 
         {/* Brand Information */}
         <Animated.View style={[styles.textBlock, { opacity: textFade }]}>
-          <Text style={styles.tagline}>GERAK AKSI SEHAT SETARA</Text>
+          <Text style={styles.tagline}>SISTEM INFORMASI GERAK AKSI SEHAT SETARA (SI - GASS)</Text>
           <Text style={styles.institution}>
             Dinas Kesehatan Kabupaten Konawe Selatan
           </Text>
 
           <View style={styles.versionBadge}>
-            <Text style={styles.versionText}>Versi 1.0.0 • 2026</Text>
+            <Text style={styles.versionText}>Versi 1.0.1 • 2026</Text>
           </View>
         </Animated.View>
 
