@@ -90,6 +90,7 @@ model Indikator {
   namaIndikator      String
   satuanId           String
   kategoriIndikator  String             @default("INDIKATOR_PROGRAM") // IKK, IKU, SPM, INDIKATOR_PROGRAM
+  batasTanggalInput  Int?               // Opsional: override batas tgl input (1-28) bulan berikutnya; null = ikut aturan global
 
   // Legacy: retained for data preservation; scoring uses ThresholdTriwulan.
   jenisThreshold     String             @default("PERSENTASE_TARGET") // PERSENTASE_TARGET, NILAI_ABSOLUT
@@ -194,6 +195,7 @@ model Faskes {
   users           User[]
   capaianKinerja  CapaianKinerja[]
   capaianKeuangan CapaianKeuangan[]
+  capaianBlud     CapaianBlud[]
   createdAt       DateTime          @default(now())
   updatedAt       DateTime          @updatedAt
 }
@@ -275,6 +277,34 @@ model CapaianKinerja {
   updatedAt     DateTime   @updatedAt
 
   @@unique([indikatorId, faskesId, tahun])
+}
+
+model CapaianBlud {
+  id          String   @id @default(cuid())
+  faskesId    String
+  tahun       Int
+  jenis       String   // PENDAPATAN | BELANJA
+  target      Decimal  @default(0) @db.Decimal(18, 2)
+  jan         Decimal  @default(0) @db.Decimal(18, 2)
+  feb         Decimal  @default(0) @db.Decimal(18, 2)
+  mar         Decimal  @default(0) @db.Decimal(18, 2)
+  apr         Decimal  @default(0) @db.Decimal(18, 2)
+  mei         Decimal  @default(0) @db.Decimal(18, 2)
+  jun         Decimal  @default(0) @db.Decimal(18, 2)
+  jul         Decimal  @default(0) @db.Decimal(18, 2)
+  ags         Decimal  @default(0) @db.Decimal(18, 2)
+  sep         Decimal  @default(0) @db.Decimal(18, 2)
+  okt         Decimal  @default(0) @db.Decimal(18, 2)
+  nov         Decimal  @default(0) @db.Decimal(18, 2)
+  des         Decimal  @default(0) @db.Decimal(18, 2)
+  catatan     String?
+  updatedById String?
+  faskes      Faskes   @relation(fields: [faskesId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([faskesId, tahun, jenis])
+  @@index([tahun, jenis])
 }
 
 model CapaianKinerjaDesa {

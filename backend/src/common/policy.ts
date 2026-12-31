@@ -114,6 +114,7 @@ export function periodOpen(
   },
   override?: { statusOverride: string; batasKhusus?: Date | null } | null,
   now = new Date(),
+  batasTanggalOverride?: number | null,
 ) {
   if (
     !Number.isInteger(year) ||
@@ -135,9 +136,16 @@ export function periodOpen(
     `${year}-${String(month).padStart(2, "0")}` < settings.mulaiOtomatisPeriode
   )
     return true;
+  const cutoffDay =
+    batasTanggalOverride != null &&
+    Number.isInteger(batasTanggalOverride) &&
+    batasTanggalOverride >= 1 &&
+    batasTanggalOverride <= 28
+      ? batasTanggalOverride
+      : settings.batasTanggalInput;
   // Makassar (UTC+8), deadline inclusive at 23:59:59.999 on next month's cutoff day.
   const deadline = new Date(
-    Date.UTC(year, month, settings.batasTanggalInput, 15, 59, 59, 999),
+    Date.UTC(year, month, cutoffDay, 15, 59, 59, 999),
   );
   return now <= deadline;
 }

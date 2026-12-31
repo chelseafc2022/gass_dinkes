@@ -71,6 +71,7 @@ const config = {
       namaIndikator: text,
       satuanId: text,
       kategoriIndikator: z.enum(["IKK", "IKU", "SPM", "INDIKATOR_PROGRAM"]),
+      batasTanggalInput: z.number().int().min(1).max(28).nullable().optional(),
       seksiIds: z.array(text).min(1).optional(),
       bidangIds: z.array(text).optional(),
     }),

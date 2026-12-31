@@ -316,8 +316,34 @@ export class ReportsService {
     return this.db.$transaction(
       async (tx) => {
         const periods = await this.periods(u, b.tahun, tx);
-        if (b.bulan && !periods.months[b.bulan - 1].open)
+        if (b.bulan && u.role === "OPERATOR_PUSKESMAS") {
+          const indCutoff =
+            kind === "kinerja"
+              ? ((entity as { batasTanggalInput?: number | null })
+                  .batasTanggalInput ?? null)
+              : null;
+          if (indCutoff != null) {
+            const override = await tx.periodeOverride.findFirst({
+              where: { tahun: b.tahun, bulan: b.bulan },
+            });
+            const isOpen = periodOpen(
+              b.tahun,
+              b.bulan,
+              periods.settings,
+              override,
+              new Date(),
+              indCutoff,
+            );
+            if (!isOpen)
+              throw new ForbiddenException(
+                `Periode laporan sudah ditutup (batas tanggal ${indCutoff} bulan berikutnya).`,
+              );
+          } else if (!periods.months[b.bulan - 1].open) {
+            throw new ForbiddenException("Periode laporan sudah ditutup.");
+          }
+        } else if (b.bulan && !periods.months[b.bulan - 1].open) {
           throw new ForbiddenException("Periode laporan sudah ditutup.");
+        }
         // Targets affect all months; operators may alter them only while the whole year is open.
         if (
           b.target !== undefined &&

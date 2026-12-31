@@ -20,6 +20,7 @@ import { NotificationsService } from "./notifications/notifications.service";
 import { LaunchController } from "./launch/launch.controller";
 import { LaunchService } from "./launch/launch.service";
 import { DesaController } from "./desa/desa.controller";
+import { BludController } from "./blud/blud.controller";
 @Controller("health")
 class HealthController {
   @Public() @Get() health() {
@@ -36,6 +37,7 @@ class HealthController {
     HealthController,
     AuthController,
     DesaController,
+    BludController,
     MasterController,
     ReportsController,
     AdminController,
