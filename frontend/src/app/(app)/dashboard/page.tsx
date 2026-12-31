@@ -17,6 +17,7 @@ import {
 import { toast } from "sonner";
 import { DashboardPrintDialog } from "@/components/gass/dashboard-print-dialog";
 import { DashboardPetaWidget } from "@/components/gass/desa/dashboard-peta-widget";
+import { DashboardBludWidget } from "@/components/gass/blud/dashboard-blud-widget";
 import { exportDashboardToXlsx } from "@/lib/export-excel";
 import {
   ComposedChart,
@@ -1407,6 +1408,12 @@ export default function Dashboard() {
                 </Card>
               </TabsContent>
               <TabsContent value="keuangan" className="space-y-6">
+                <DashboardBludWidget
+                  tahun={String(filters.tahun)}
+                  faskesId={effectiveFaskesId || undefined}
+                  faskesName={activeFaskesName ?? null}
+                  isOperator={user?.role === "OPERATOR_PUSKESMAS"}
+                />
                 <Card className="overflow-hidden">
                   <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-4 border-b bg-muted/20">
                     <div>
